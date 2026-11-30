@@ -1,7 +1,7 @@
 {
   "name": "silbador-editor",
   "private": true,
-  "version": "0.35.3",
+  "version": "0.36.0",
   "type": "module",
   "scripts": {
     "dev": "next dev",
@@ -63,5 +63,8 @@
   "files": [
     "shared/syllabify.js",
     "shared/syllabify.d.ts"
-  ]
+  ],
+  "dependencies": {
+    "saxes": "^6.0.0"
+  }
 }

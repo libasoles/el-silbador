@@ -12,6 +12,10 @@ const CHORD_EXTENSION = "[0-9]{0,2}(?:sus[0-9]{0,2})?[0-9]{0,2}[+-]?";
 const CHORD_BODY = `(?:N\\.?C\\.?|[A-G](?:#|b)?${CHORD_QUALITY}${CHORD_EXTENSION}(?:/[A-G](?:#|b)?)?)`;
 const CHORD_TOKEN_RE = new RegExp(`^${CHORD_BODY}$`);
 
+export function isChordSymbol(text: string): boolean {
+  return CHORD_TOKEN_RE.test(text);
+}
+
 interface Segmentation {
   /** Pieces whose text isn't in the chord database (fewer is better). */
   unknown: number;

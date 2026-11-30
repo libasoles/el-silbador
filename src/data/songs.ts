@@ -294,6 +294,39 @@ export async function forkSong(songId: string): Promise<SongDetail> {
   return toDetail(data as unknown as SongRow);
 }
 
+/** Saves a reviewed import as a private song using the caller's normal Supabase session. */
+export async function saveMusicXmlSong(input: {
+  id: string;
+  content: SongContent;
+  sourceId?: string;
+}): Promise<SavedSong> {
+  const supabase = await getSupabaseClient();
+  const userId = await requireUserId(supabase);
+  const source = input.sourceId ? await getSong(input.sourceId) : undefined;
+  if (source && source.ownerId !== userId) throw new Error("Solo podés importar sobre una copia de una canción propia.");
+
+  const { data, error } = await supabase.from("songs").upsert({
+    id: input.id,
+    owner_id: userId,
+    title: input.content.title || null,
+    content: serializeContent(input.content),
+    is_public: false,
+    is_listed: false,
+    forked_from: source?.id ?? null,
+    youtube_url: source?.youtubeUrl ?? null,
+    song_key: source?.songKey ?? null,
+    category: source?.category ?? null,
+  }, { onConflict: "id", ignoreDuplicates: true }).select("id, slug, updated_at").maybeSingle();
+  if (error) throw error;
+  if (data) return { id: data.id, slug: data.slug, updatedAt: data.updated_at };
+
+  const existing = await getSong(input.id);
+  if (existing.ownerId !== userId || existing.isPublic || existing.forkedFrom !== (source?.id ?? null)) {
+    throw new Error("No se pudo confirmar la copia privada.");
+  }
+  return { id: existing.id, slug: existing.slug, updatedAt: existing.updatedAt };
+}
+
 export async function toggleFavorite(songId: string): Promise<void> {
   const supabase = await getSupabaseClient();
   const userId = await requireUserId(supabase);

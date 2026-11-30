@@ -1,3 +1,4 @@
+import { FileMusic } from "lucide-react";
 import { useChordDiagramsToggle } from "./useChordDiagramsToggle";
 import { ChordDiagramsToggleButton } from "./components/ChordDiagramsToggleButton";
 import { songDocumentTitle } from "./songDocumentTitle";
@@ -102,6 +103,7 @@ import {
 import { ReaderChordPositionsContext } from "./ReaderChordPositionsContext";
 import { useTabsToggle } from "./useTabsToggle";
 import { TabsToggleButton } from "./components/TabsToggleButton";
+import { MusicXmlDialog } from "./components/MusicXmlDialog";
 
 const DEFAULT_ACCENT_COLOR = "#9c4a3c";
 
@@ -332,6 +334,7 @@ function App({
   readOnly = false,
 }: AppProps) {
   const queryClient = useQueryClient();
+  const [musicXmlOpen, setMusicXmlOpen] = useState(false);
   const [loadError, setLoadError] = useState<{ songSlug: string } | null>(null);
   const { session, requireAuthentication } = useAuthRequired();
   const authenticated = Boolean(session);
@@ -1366,6 +1369,24 @@ function App({
                 onToggle={handleUnderlineToggle}
               />
               {reharmonizationButton}
+              {ready && canEditOnThisDevice && (!songSlug || (songDbId && ownerId === session?.user.id)) && (
+                <IconButtonTooltip tooltip="Importar MusicXML">
+                  <button
+                    type="button"
+                    className="track-toolbar__toggle"
+                    aria-label="Importar MusicXML"
+                    onClick={() => authenticated ? setMusicXmlOpen(true) : requireAuthentication()}
+                  >
+                    <FileMusic size={20} />
+                  </button>
+                </IconButtonTooltip>
+              )}
+              {musicXmlOpen && canEditOnThisDevice && authenticated && (
+                <MusicXmlDialog
+                  onClose={() => setMusicXmlOpen(false)}
+                  source={songDbId && songSlug ? { id: songDbId, content } : undefined}
+                />
+              )}
               {!readOnly && (isAdmin || (songDbId && isAuthoring)) && !isMobile && (
                 <IconButtonTooltip
                   tooltip={
