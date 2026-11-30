@@ -13,6 +13,8 @@ import {
   type SongKey,
   type SuggestionMode,
 } from "../../core/reharmonization";
+import { ChordPreviewButton } from "./ChordPreviewButton";
+import { InfoPopover } from "./InfoPopover";
 import { TrashIcon, XIcon } from "./icons";
 import "./ReharmonizationPopup.css";
 
@@ -195,14 +197,18 @@ export function ReharmonizationPopup({
           </div>
           {modes.filter(({ mode }) => activeModes.includes(mode)).map(({ mode, label, suggestions }) => (
             <section key={mode} className="reharmonization__section">
-              <h3 className="reharmonization__scope">{label}</h3>
+              <h3 className="reharmonization__scope">
+                {label}
+                {suggestions.length > 0 ? (
+                  <InfoPopover label={`Descripción: ${label}`}>{suggestionsLabels[mode]}</InfoPopover>
+                ) : null}
+              </h3>
               {suggestions.length === 0 ? (
                 <p className="reharmonization__label">
                   {mode === 4 ? "Escribe al menos un acorde" : "Sin sugerencias"}
                 </p>
               ) : (
                 <>
-                  <p className="reharmonization__label">{suggestionsLabels[mode]}</p>
                   <ul
                     className={`reharmonization__list${mode === 4 ? " reharmonization__list--progression" : ""}`}
                     aria-label={label}
@@ -221,6 +227,7 @@ export function ReharmonizationPopup({
                             <span className="reharmonization__name">{suggestion.chord}</span>
                             {hint ? <span className="reharmonization__outside">{hint}</span> : null}
                           </button>
+                          <ChordPreviewButton chord={suggestion.chord} className="reharmonization__preview" />
                         </li>
                       );
                     })}

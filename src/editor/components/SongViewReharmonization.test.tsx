@@ -59,7 +59,11 @@ function renderSong({
   return { onSetCellText, yaSlot };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  // Active suggestion modes persist globally; keep tests independent.
+  localStorage.clear();
+});
 
 /** The popup opens from the chord slot over the syllable, not from the syllable itself. */
 function openPopup() {
@@ -112,7 +116,9 @@ describe("SongView reharmonization", () => {
     // suggestion is flagged as outside the key.
     renderSong({ reharmonization: true, songKey: "2:major" });
     openPopup();
-    const buttons = within(screen.getByRole("list", { name: "Triadas" })).getAllByRole("button");
+    const buttons = within(screen.getByRole("list", { name: "Triadas" }))
+      .getAllByRole("button")
+      .filter((button) => !button.classList.contains("preview-icon-button"));
     expect(buttons.every((b) => b.textContent!.includes("fuera de la tonalidad"))).toBe(true);
   });
 
@@ -188,5 +194,24 @@ describe("SongView reharmonization", () => {
     fireEvent.click(progression!);
     expect(popup.queryAllByRole("list")).toHaveLength(0);
     expect(note).toBeVisible();
+  });
+
+  it("shows each block's description only after clicking its (i) icon", () => {
+    mockMatchMedia(false);
+    renderSong({ reharmonization: true, songKey: "0:major" });
+    openPopup();
+    expect(screen.queryByText(/^Acordes que contienen/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Descripción: Triadas" }));
+    expect(screen.getByText(/^Acordes que contienen/)).toBeVisible();
+  });
+
+  it("opens a chord diagram from the row icon without closing the popup", () => {
+    mockMatchMedia(false);
+    renderSong({ reharmonization: true, songKey: "0:major" });
+    openPopup();
+    const [preview] = screen.getAllByRole("button", { name: /^Ver diagrama de / });
+    fireEvent.click(preview!);
+    expect(screen.getByRole("img", { name: /^Diagrama del acorde / })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Rearmonización" })).toBeVisible();
   });
 });

@@ -1,4 +1,12 @@
 /* A popup hanging from the chord slot it reharmonizes (Radix Popover), not a modal. */
+.reharmonization,
+.info-popover,
+.chord-preview {
+  /* Light hover/active tints, softer than --border. */
+  --soft: color-mix(in srgb, var(--border) 40%, var(--bg));
+  --soft-active: color-mix(in srgb, var(--border) 65%, var(--bg));
+}
+
 .reharmonization {
   z-index: 21;
   width: min(20rem, calc(100vw - 1.5rem));
@@ -29,7 +37,7 @@
 }
 
 .reharmonization__close:hover {
-  background: var(--border);
+  background: var(--soft);
 }
 
 .reharmonization__section + .reharmonization__section {
@@ -130,7 +138,7 @@
 
 .reharmonization__select:hover,
 .reharmonization__select[data-state="open"] {
-  background: var(--border);
+  background: var(--soft);
 }
 
 .reharmonization__select-menu {
@@ -162,7 +170,7 @@
 }
 
 .reharmonization__select-item[data-highlighted] {
-  background: var(--border);
+  background: var(--soft);
 }
 
 .reharmonization__list {
@@ -199,13 +207,110 @@
   cursor: pointer;
 }
 
+.reharmonization__list > li {
+  position: relative;
+}
+
 .reharmonization__chord:hover {
-  background: var(--border);
+  background: var(--soft);
 }
 
 .reharmonization__chord[aria-current="true"] {
   font-weight: 700;
-  background: var(--border);
+  background: var(--soft-active);
+}
+
+.reharmonization__scope {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.info-popover__trigger,
+.preview-icon-button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.15rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.info-popover__trigger:hover,
+.preview-icon-button:hover,
+.info-popover__trigger[data-state="open"],
+.preview-icon-button[data-state="open"] {
+  color: var(--fg);
+  background: var(--soft);
+}
+
+/* Revealed on hover/focus of the row; always visible where there is no hover (touch). */
+.reharmonization__preview {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.reharmonization__list > li:hover .reharmonization__preview,
+.reharmonization__list > li:focus-within .reharmonization__preview,
+.reharmonization__preview[data-state="open"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .reharmonization__preview {
+    opacity: 1;
+  }
+}
+
+.info-popover,
+.chord-preview {
+  z-index: 40;
+  box-sizing: border-box;
+  background: var(--bg);
+  border: 1px solid var(--fg);
+  border-radius: 0.4rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+  font-family: var(--sans);
+  color: var(--fg);
+  outline: none;
+}
+
+.info-popover {
+  max-width: min(16rem, calc(100vw - 1.5rem));
+  padding: 0.55rem 0.7rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.chord-preview {
+  padding: 0.5rem 0.6rem;
+}
+
+.chord-preview__figure {
+  margin: 0;
+  text-align: center;
+}
+
+.chord-preview__figure figcaption {
+  margin-bottom: 0.2rem;
+  font-weight: 700;
+  color: var(--chord);
+}
+
+/* Progression chords sit side by side, so the preview icon stays in the flow after each one. */
+.reharmonization__list--progression > li {
+  display: flex;
+  align-items: center;
+}
+
+.reharmonization__list--progression .reharmonization__preview {
+  position: static;
+  transform: none;
 }
 
 .reharmonization__degree,
@@ -247,7 +352,7 @@
 }
 
 .reharmonization__delete:hover:not(:disabled) {
-  background: var(--border);
+  background: var(--soft);
 }
 
 .reharmonization__delete:disabled {
@@ -260,10 +365,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
-}
-
-.reharmonization__list--progression > li {
-  display: block;
 }
 
 .reharmonization__list--progression .reharmonization__chord {
