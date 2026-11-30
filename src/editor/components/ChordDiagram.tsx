@@ -5,12 +5,12 @@ const FRET_COUNT = 5;
 // Leave room for two-digit fret numbers inside the SVG's clipping boundary.
 const STRING_STEP = 16;
 const MARGIN_X = 10;
-const POSITION_MARGIN_LEFT = 22;
+const POSITION_MARGIN_LEFT = 28;
 const TOP = 26;
 const FRET_HEIGHT = 26;
 const DOT_RADIUS = 8;
 const BARRE_HEIGHT = 5;
-const STRING_LABEL_HEIGHT = 16;
+const STRING_LABEL_HEIGHT = 20;
 
 /** Standard tuning, low to high — string 6 (low E) through string 1 (high E). */
 const STRING_NAMES: Record<number, string> = { 6: "E", 5: "A", 4: "D", 3: "G", 2: "B", 1: "E" };
@@ -126,7 +126,7 @@ export function ChordDiagram({ shape }: ChordDiagramProps) {
       {position > 1 ? (
         <text
           className="chord-diagram__position"
-          x={stringX(STRING_COUNT) - 8}
+          x={stringX(STRING_COUNT) - 9}
           y={fretY(0.5)}
           textAnchor="end"
           dominantBaseline="middle"
