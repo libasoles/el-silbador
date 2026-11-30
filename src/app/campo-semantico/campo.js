@@ -1,6 +1,6 @@
 import { synonyms, antonyms, known, catalog, formsFor, nameFor, canonical, schemeText, vocabulary, makeSpeller, replaceWord, WIKI_MIN, wikiRhymes, wikiLexicon, wikiRae, fold, parseScheme } from "./semantic";
 
-export function mountCampo(page,{icons, regionPrefs, suggestRhymes, forms, variantOf, meterAt, loadRegion, wordInfo, rhymeOf, rhymeWords, restoreTilde, readLine, detect, mountComposer, mountFichas, userVocabulary, addUserVocabulary, onRegionChange, cleanups, controller}) {
+export function mountCampo(page,{icons, regionPrefs, suggestRhymes, forms, variantOf, meterAt, loadRegion, wordInfo, rhymeOf, rhymeWords, restoreTilde, readLine, detect, mountComposer, mountFichas, userVocabulary, addUserVocabulary, onRegionChange, cleanups, controller, notebookSettings}) {
 const $=s=>page.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const listen=(target,type,handler)=>target.addEventListener(type,handler,{signal:controller.signal});
@@ -505,8 +505,8 @@ $('#campo-scheme-form').addEventListener('submit',e=>e.preventDefault());
 $('#campo-chips').addEventListener('click',e=>{const b=e.target.closest('[data-scheme]');if(!b)return;$('#campo-scheme').value=b.dataset.scheme;renderScheme();});
 
 // --- Campo libre: texto suelto, un verso por renglón, leído como en Libre (sílabas métricas y rimas). ---
-const FREE_SET_KEY='el-silbador-campo-libre-ajustes';
-const freeSet={underline:false,nums:false,accents:false,...load(FREE_SET_KEY,{})};
+// Numeración y acentos siguen la configuración global del editor; el subrayado de sílabas no se muestra.
+const freeSet={nums:true,accents:false};
 const freeArea=$('#campo-free-text');
 function freeVerse(r){
  const reading=readLine(r.line),w=reading.words;
@@ -528,8 +528,7 @@ function freeVerse(r){
 }
 function applyFreeSet(){
  const box=$('#campo-free-result');
- box.classList.toggle('hide-lines',!freeSet.underline);box.classList.toggle('hide-nums',!freeSet.nums);
- $('#campo-free-underline').checked=freeSet.underline;$('#campo-free-nums').checked=freeSet.nums;$('#campo-free-accents').checked=freeSet.accents;
+ box.classList.toggle('hide-nums',!freeSet.nums);
 }
 function renderFree(){
  const rows=detect(freeArea.value);
@@ -539,8 +538,7 @@ function renderFree(){
 const persistFree=()=>save(keyOf('el-silbador-campo-libre'),{text:freeArea.value});
 freeArea.addEventListener('input',()=>{renderFree();persistFree();});
 $('#campo-free-form').addEventListener('submit',e=>e.preventDefault());
-for(const [id,key] of [['campo-free-underline','underline'],['campo-free-nums','nums'],['campo-free-accents','accents']])$('#'+id).addEventListener('change',e=>{freeSet[key]=e.target.checked;save(FREE_SET_KEY,freeSet);applyFreeSet();if(key==='accents')renderFree();});
-listen(document,'pointerdown',e=>{page.querySelectorAll('.composer-settings[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;});});
+cleanups.push(notebookSettings.subscribe(settings=>{freeSet.nums=settings.nums;freeSet.accents=settings['other-accents'];applyFreeSet();renderFree();}));
 onRegionChange(renderFree);
 
 // Carga en pantalla la composición activa; el cuaderno se vuelve a montar con su propio borrador.

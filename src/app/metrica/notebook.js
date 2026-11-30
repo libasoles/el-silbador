@@ -794,7 +794,7 @@ function writeHash(){
 }
 if(mode==='campo'){
  loadRegion();
- mountCampo(page,{icons, regionPrefs, suggestRhymes, forms, variantOf, meterAt, loadRegion, wordInfo, rhymeOf, rhymeWords, restoreTilde, readLine, detect, mountComposer, mountFichas, userVocabulary, addUserVocabulary, onRegionChange, cleanups, controller});
+ mountCampo(page,{icons, regionPrefs, suggestRhymes, forms, variantOf, meterAt, loadRegion, wordInfo, rhymeOf, rhymeWords, restoreTilde, readLine, detect, mountComposer, mountFichas, userVocabulary, addUserVocabulary, onRegionChange, cleanups, controller, notebookSettings});
  return ()=>{controller.abort();cleanups.forEach(cleanup=>cleanup());page.replaceChildren();};
 }
 if(mode==='libre'){
