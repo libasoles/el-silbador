@@ -7,8 +7,8 @@ import {
   keyName,
   parseKey,
   serializeKey,
-  modeAvailable,
   suggestChords,
+  type Suggestion,
   type SongKey,
   type SuggestionMode,
 } from "../../core/reharmonization";
@@ -61,10 +61,14 @@ export function ReharmonizationPopup({
   keyIsFixed = false,
   onChangeKey,
 }: ReharmonizationPopupProps) {
-  const [mode, setMode] = useState<SuggestionMode>(1);
+  const [activeModes, setActiveModes] = useState<SuggestionMode[]>([1]);
 
   const base = { key: songKey, note: notePitchClass, previous, next, syllablesBetween, writtenChords };
-  const suggestions = suggestChords({ ...base, mode });
+  const modes = MODES.map(({ mode, label }) => ({
+    mode,
+    label,
+    suggestions: suggestChords({ ...base, mode }),
+  }));
 
   // Choosing a chord applies it and closes the popup.
   const write = (text: string) => {
@@ -73,17 +77,13 @@ export function ReharmonizationPopup({
   };
 
   const note = <strong>{noteText}</strong>;
-  const suggestionsLabel =
-    mode === 1 ? (
-      <>Acordes que contienen {note}</>
-    ) : mode === 2 ? (
-      "Acordes extendibles con la nota de la melodía"
-    ) : mode === 3 ? (
-      <>Acordes no triádicos que contienen {note}</>
-    ) : (
-      "Acordes sugeridos"
-    );
-  const hintOf = (suggestion: (typeof suggestions)[number]): string =>
+  const suggestionsLabels = {
+    1: <>Acordes que contienen {note}</>,
+    2: "Acordes extendibles con la nota de la melodía",
+    3: <>Acordes no triádicos que contienen {note}</>,
+    4: "Acordes sugeridos",
+  };
+  const hintOf = (suggestion: Suggestion): string =>
     [
       suggestion.chordTone ? `Contiene ${noteText} en la ${suggestion.chordTone}` : null,
       suggestion.extendedForm ? `forma ${suggestion.extendedForm}` : null,
@@ -92,7 +92,6 @@ export function ReharmonizationPopup({
       .filter(Boolean)
       .join(" · ");
 
-  const modeLabel = MODES.find((entry) => entry.mode === mode)!.label;
   const AUTO = "auto";
 
   return (
@@ -166,64 +165,69 @@ export function ReharmonizationPopup({
               <strong>{keyName(songKey)}</strong>
             </p>
           )}
-          <div className="reharmonization__header">
-            <div className="reharmonization__modes" role="radiogroup" aria-label="Modo de sugerencia">
-              {MODES.map(({ mode: value, label }) => {
-                const available = modeAvailable(base, value);
-                return (
-                  <label
-                    key={value}
-                    className="reharmonization__mode"
-                    title={
-                      available ? label : value === 4 ? "Escribe al menos un acorde" : `${label} (sin sugerencias)`
-                    }
-                  >
-                    <input
-                      type="radio"
-                      name="reharmonization-mode"
-                      value={value}
-                      checked={mode === value}
-                      disabled={!available}
-                      aria-label={`${value}. ${label}`}
-                      onChange={() => setMode(value)}
-                    />
-                    <span aria-hidden="true">{value}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-          <h3 className="reharmonization__scope">{modeLabel}</h3>
           <p className="reharmonization__label">
-            Nota de la melodía: <strong>{noteText}</strong>
+            Nota de la melodía: {note}
           </p>
-          <p className="reharmonization__label">{suggestionsLabel}</p>
-          {mode === 4 && !modeAvailable(base, 4) ? (
-            <p className="reharmonization__empty">Escribe al menos un acorde</p>
-          ) : (
-            <ul
-              className={`reharmonization__list${mode === 4 ? " reharmonization__list--progression" : ""}`}
-              aria-label="Sugerencias"
-            >
-              {suggestions.map((suggestion) => {
-                const hint = mode === 4 ? "" : hintOf(suggestion);
-                return (
-                  <li key={suggestion.chord + (suggestion.degree ?? "")}>
-                    <button
-                      type="button"
-                      className="reharmonization__chord"
-                      aria-current={suggestion.chord === currentChord ? "true" : undefined}
-                      onClick={() => write(suggestion.chord)}
-                    >
-                      <span className="reharmonization__degree">{suggestion.degree ?? ""}</span>
-                      <span className="reharmonization__name">{suggestion.chord}</span>
-                      {hint ? <span className="reharmonization__outside">{hint}</span> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <div className="reharmonization__modes" role="group" aria-label="Modos de sugerencia">
+            {modes.map(({ mode, label, suggestions }) => {
+              const active = activeModes.includes(mode);
+              const available = suggestions.length > 0;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  className="reharmonization__mode"
+                  title={available ? label : mode === 4 ? "Escribe al menos un acorde" : `${label} (sin sugerencias)`}
+                  disabled={!available && !active}
+                  aria-label={`${mode}. ${label}`}
+                  aria-pressed={active}
+                  onClick={() =>
+                    setActiveModes((current) =>
+                      current.includes(mode) ? current.filter((value) => value !== mode) : [...current, mode],
+                    )
+                  }
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+          {modes.filter(({ mode }) => activeModes.includes(mode)).map(({ mode, label, suggestions }) => (
+            <section key={mode} className="reharmonization__section">
+              <h3 className="reharmonization__scope">{label}</h3>
+              {suggestions.length === 0 ? (
+                <p className="reharmonization__label">
+                  {mode === 4 ? "Escribe al menos un acorde" : "Sin sugerencias"}
+                </p>
+              ) : (
+                <>
+                  <p className="reharmonization__label">{suggestionsLabels[mode]}</p>
+                  <ul
+                    className={`reharmonization__list${mode === 4 ? " reharmonization__list--progression" : ""}`}
+                    aria-label={label}
+                  >
+                    {suggestions.map((suggestion) => {
+                      const hint = mode === 4 ? "" : hintOf(suggestion);
+                      return (
+                        <li key={suggestion.chord + (suggestion.degree ?? "")}>
+                          <button
+                            type="button"
+                            className="reharmonization__chord"
+                            aria-current={suggestion.chord === currentChord ? "true" : undefined}
+                            onClick={() => write(suggestion.chord)}
+                          >
+                            <span className="reharmonization__degree">{suggestion.degree ?? ""}</span>
+                            <span className="reharmonization__name">{suggestion.chord}</span>
+                            {hint ? <span className="reharmonization__outside">{hint}</span> : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </section>
+          ))}
           <div className="reharmonization__actions">
             <button
               type="button"

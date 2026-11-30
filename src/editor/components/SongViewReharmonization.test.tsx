@@ -11,18 +11,23 @@ const TEXT = "Ya nunca";
 function renderSong({
   reharmonization,
   chords = {},
+  nextChord,
   songKey = null,
   onChangeSongKey,
 }: {
   reharmonization: boolean;
   chords?: Record<string, string>;
+  nextChord?: string;
   songKey?: string | null;
   onChangeSongKey?: (key: string | null) => void;
 }) {
   const song = buildSong(TEXT);
-  const [ya] = flattenSyllables(song[0]!);
+  const [ya, next] = flattenSyllables(song[0]!);
   const yaSlot = beforeSlotId(ya!.id);
-  const cells: CellsByTrack = { vocalNotes: { [yaSlot]: "do" }, chords };
+  const cells: CellsByTrack = {
+    vocalNotes: { [yaSlot]: "do" },
+    chords: nextChord ? { ...chords, [beforeSlotId(next!.id)]: nextChord } : chords,
+  };
   const onSetCellText = vi.fn();
   const noop = vi.fn();
   render(
@@ -74,11 +79,11 @@ describe("SongView reharmonization", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
 
     openPopup();
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getAllByRole("radio")).toHaveLength(4);
-    expect(within(dialog).getByRole("radio", { name: /^1\./ })).toBeChecked();
-    expect(within(dialog).getByRole("radio", { name: /^4\./ })).toBeDisabled();
-    expect(within(dialog).getByRole("radio", { name: /^2\./ })).not.toBeDisabled();
+    const modes = within(screen.getByRole("group", { name: "Modos de sugerencia" }));
+    expect(modes.getAllByRole("button")).toHaveLength(4);
+    expect(modes.getByRole("button", { name: /^1\./, pressed: true })).toBeEnabled();
+    expect(modes.getByRole("button", { name: /^4\./ })).toBeDisabled();
+    expect(modes.getByRole("button", { name: /^2\./, pressed: false })).toBeEnabled();
   });
 
   it("writes the chosen chord to the chords track, even on mobile", () => {
@@ -86,17 +91,17 @@ describe("SongView reharmonization", () => {
     const { onSetCellText, yaSlot } = renderSong({ reharmonization: true });
 
     openPopup();
-    fireEvent.click(within(screen.getByRole("list", { name: "Sugerencias" })).getAllByRole("button")[0]!);
+    fireEvent.click(within(screen.getByRole("list", { name: "Triadas" })).getAllByRole("button")[0]!);
     expect(onSetCellText).toHaveBeenCalledWith("chords", yaSlot, "C");
     // Choosing a chord applies it and closes the popup.
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps the II-V-I radio disabled when no chord is before or after the syllable", () => {
+  it("keeps the II-V-I button disabled when no chord is before or after the syllable", () => {
     mockMatchMedia(false);
     const { onSetCellText, yaSlot } = renderSong({ reharmonization: true, chords: { "after:other": "F" } });
     openPopup();
-    expect(screen.getByRole("radio", { name: /^4\./ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^4\./ })).toBeDisabled();
     expect(onSetCellText).not.toHaveBeenCalled();
     expect(yaSlot).toBeTruthy();
   });
@@ -107,7 +112,7 @@ describe("SongView reharmonization", () => {
     // suggestion is flagged as outside the key.
     renderSong({ reharmonization: true, songKey: "2:major" });
     openPopup();
-    const buttons = within(screen.getByRole("list", { name: "Sugerencias" })).getAllByRole("button");
+    const buttons = within(screen.getByRole("list", { name: "Triadas" })).getAllByRole("button");
     expect(buttons.every((b) => b.textContent!.includes("fuera de la tonalidad"))).toBe(true);
   });
 
@@ -152,13 +157,36 @@ describe("SongView reharmonization", () => {
     expect(slot).not.toHaveClass("track-cell--hovered");
   });
 
-  it("names the selected scope under the numbers", () => {
-    mockMatchMedia(false);
-    renderSong({ reharmonization: true });
+  it.each([false, true])("stacks independently toggled suggestions below the melody note (mobile: %s)", (mobile) => {
+    mockMatchMedia(mobile);
+    renderSong({ reharmonization: true, songKey: "0:major", nextChord: "F" });
     openPopup();
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Triadas")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("radio", { name: /^2\./ }));
-    expect(within(dialog).getByText("Extensión armónica por melodía")).toBeInTheDocument();
+    const popup = within(screen.getByRole("dialog"));
+    const modes = popup.getByRole("group", { name: "Modos de sugerencia" });
+    const note = popup.getByText(/^Nota de la melodía:/);
+    expect(note.compareDocumentPosition(modes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    const [triads, melody, chords, progression] = within(modes).getAllByRole("button");
+    fireEvent.click(progression!);
+    fireEvent.click(chords!);
+    fireEvent.click(melody!);
+    expect(within(modes).getAllByRole("button", { pressed: true })).toHaveLength(4);
+    expect(popup.getAllByRole("list")).toEqual([
+      popup.getByRole("list", { name: "Triadas" }),
+      popup.getByRole("list", { name: "Extensión armónica por melodía" }),
+      popup.getByRole("list", { name: "Extensión armónica por acordes" }),
+      popup.getByRole("list", { name: "Progresión II-V-I" }),
+    ]);
+
+    fireEvent.click(melody!);
+    expect(melody).toHaveAttribute("aria-pressed", "false");
+    expect(popup.queryByRole("list", { name: "Extensión armónica por melodía" })).toBeNull();
+    expect(popup.getAllByRole("list")).toHaveLength(3);
+
+    fireEvent.click(triads!);
+    fireEvent.click(chords!);
+    fireEvent.click(progression!);
+    expect(popup.queryAllByRole("list")).toHaveLength(0);
+    expect(note).toBeVisible();
   });
 });
