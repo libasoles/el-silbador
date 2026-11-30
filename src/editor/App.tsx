@@ -1453,6 +1453,7 @@ function App({
                 // popup is how they are written.
                 canEdit={canEditOnThisDevice && !reharmonizationActive}
                 reharmonization={reharmonizationActive}
+                canMoveChords={canEditOnThisDevice && reharmonizationActive}
                 songKey={reharmonizationIsLocal && localSongKey !== undefined ? localSongKey : songKey}
                 onChangeSongKey={isAdmin ? handleChangeSongKey : undefined}
                 autoFocus

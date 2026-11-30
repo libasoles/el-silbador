@@ -14,7 +14,11 @@ function renderSong({
   nextChord,
   songKey = null,
   onChangeSongKey,
+  canMoveChords = false,
+  yaChord,
 }: {
+  yaChord?: string;
+  canMoveChords?: boolean;
   reharmonization: boolean;
   chords?: Record<string, string>;
   nextChord?: string;
@@ -26,7 +30,7 @@ function renderSong({
   const yaSlot = beforeSlotId(ya!.id);
   const cells: CellsByTrack = {
     vocalNotes: { [yaSlot]: "do" },
-    chords: nextChord ? { ...chords, [beforeSlotId(next!.id)]: nextChord } : chords,
+    chords: yaChord ? { ...chords, [yaSlot]: yaChord } : nextChord ? { ...chords, [beforeSlotId(next!.id)]: nextChord } : chords,
   };
   const onSetCellText = vi.fn();
   const noop = vi.fn();
@@ -44,6 +48,7 @@ function renderSong({
       placeholder={null}
       canEdit={false}
       reharmonization={reharmonization}
+      canMoveChords={canMoveChords}
       songKey={songKey}
       onChangeSongKey={onChangeSongKey}
       onSetCellText={onSetCellText}
@@ -213,5 +218,15 @@ describe("SongView reharmonization", () => {
     fireEvent.click(preview!);
     expect(screen.getByRole("img", { name: /^Diagrama del acorde / })).toBeVisible();
     expect(screen.getByRole("dialog", { name: "Rearmonización" })).toBeVisible();
+  });
+
+  it.each([
+    [true, false, "true"],
+    [false, false, "false"],
+    [true, true, "false"],
+  ])("chord chips are draggable only when allowed (canMoveChords %s, mobile %s)", (canMoveChords, mobile, draggable) => {
+    mockMatchMedia(mobile);
+    renderSong({ reharmonization: true, canMoveChords, yaChord: "Do" });
+    expect(screen.getByRole("button", { name: /^Rearmonizar/ }).getAttribute("draggable")).toBe(draggable);
   });
 });

@@ -164,6 +164,8 @@ interface LineViewProps {
   /** True while the viewer isn't allowed to edit this song. Disables syllable-join toggling and
    *  every track cell, without hiding any of the annotations themselves. */
   readOnly?: boolean;
+  /** Chord chips stay draggable while the line is read-only (reharmonization in edit mode). */
+  chordsDraggable?: boolean;
   /** Present while reharmonization is on: the chord slot over a syllable with a vocal note becomes
    *  clickable and reports itself, with the element the popup anchors to. Hovering the syllable
    *  highlights that slot. Syllables without a note stay inert. */
@@ -199,6 +201,7 @@ function LyricLineView({
   onSetChordVariant,
   onToggleMerge,
   readOnly = false,
+  chordsDraggable = false,
   onSelectReharmonizationSlot,
   showEmptyCaret,
   dragSource,
@@ -791,6 +794,7 @@ function LyricLineView({
           drag={drag}
           slotPositions={slotPositions}
           readOnly={readOnly}
+          chordsDraggable={chordsDraggable}
           annotationsReady={annotationsReady}
           reharmonization={
             onSelectReharmonizationSlot && track.id === "chords"

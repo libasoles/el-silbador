@@ -61,6 +61,8 @@ interface SongViewProps {
   /** Reharmonization is on (admins only; decided by the app): syllables with a vocal note open
    *  the chord-suggestion popup, which writes to the chords track. */
   reharmonization?: boolean;
+  /** Chords can be dragged to other syllables even though `canEdit` is off (reharmonization in edit mode). */
+  canMoveChords?: boolean;
   /** The key an admin saved with the song ("<tonic>:<major|minor>"); null = infer it. */
   songKey?: string | null;
   /** Given to admins only: fixes the song's key (null goes back to inferring it). */
@@ -612,6 +614,7 @@ export function SongView({
   placeholder,
   canEdit,
   reharmonization = false,
+  canMoveChords = false,
   songKey: savedKey = null,
   onChangeSongKey,
   autoFocus = false,
@@ -1733,6 +1736,7 @@ export function SongView({
             onSetChordVariant={onSetChordVariant}
             onToggleMerge={onToggleMerge}
             readOnly={!canEdit}
+            chordsDraggable={canMoveChords && !isMobile}
             onSelectReharmonizationSlot={
               reharmonization
                 ? (slotId, anchor) => {

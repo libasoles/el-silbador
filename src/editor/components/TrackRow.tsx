@@ -35,6 +35,8 @@ interface TrackRowProps {
   /** Where each slot sits on the lyric line ("sobre «na»"), so each cell can be named for a screen reader. */
   slotPositions: ReadonlyMap<string, string>;
   readOnly?: boolean;
+  /** Chord chips can be dragged to other slots even while the row is otherwise read-only (reharmonization). */
+  chordsDraggable?: boolean;
   /** Annotation rows must not be visible until their absolutely-positioned slots are measured. */
   annotationsReady?: boolean;
   /** Chords track while reharmonization is on: the listed slots open the popup when clicked, and
@@ -70,6 +72,7 @@ export function TrackRow({
   drag,
   slotPositions,
   readOnly = false,
+  chordsDraggable = false,
   annotationsReady = true,
   reharmonization,
 }: TrackRowProps) {
@@ -156,7 +159,7 @@ export function TrackRow({
             lowercase={trackId === "vocalNotes"}
             chordVariantIndex={chordVariants[slotId] ?? 0}
             onChangeChordVariant={(nextIndex) => onSetChordVariant(slotId, nextIndex)}
-            draggable={value.length > 0 && !readOnly}
+            draggable={value.length > 0 && (!readOnly || (chordsDraggable && trackId === "chords"))}
             isDragging={drag.draggedSlotId === slotId}
             onDragStart={() => drag.onDragStart(slotId)}
             onDragEnd={(delta) => drag.onDragEnd(slotId, delta)}
