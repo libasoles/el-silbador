@@ -2,6 +2,7 @@ import * as Popover from "@radix-ui/react-popover";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { readReharmonizationModes, saveReharmonizationModes } from "../reharmonizationStorage";
 import {
   ALL_KEYS,
   keyName,
@@ -61,7 +62,7 @@ export function ReharmonizationPopup({
   keyIsFixed = false,
   onChangeKey,
 }: ReharmonizationPopupProps) {
-  const [activeModes, setActiveModes] = useState<SuggestionMode[]>([1]);
+  const [activeModes, setActiveModes] = useState<SuggestionMode[]>(readReharmonizationModes);
 
   const base = { key: songKey, note: notePitchClass, previous, next, syllablesBetween, writtenChords };
   const modes = MODES.map(({ mode, label }) => ({
@@ -181,11 +182,11 @@ export function ReharmonizationPopup({
                   disabled={!available && !active}
                   aria-label={`${mode}. ${label}`}
                   aria-pressed={active}
-                  onClick={() =>
-                    setActiveModes((current) =>
-                      current.includes(mode) ? current.filter((value) => value !== mode) : [...current, mode],
-                    )
-                  }
+                  onClick={() => {
+                    const next = active ? activeModes.filter((value) => value !== mode) : [...activeModes, mode];
+                    setActiveModes(next);
+                    saveReharmonizationModes(next);
+                  }}
                 >
                   {mode}
                 </button>

@@ -1,3 +1,5 @@
+import type { SuggestionMode } from "../core/reharmonization";
+
 const STORAGE_KEY_PREFIX = "el-silbador:reharmonization:";
 
 /**
@@ -73,5 +75,29 @@ export function saveReharmonizationToggle(on: boolean): void {
   } catch (error) {
     // A failed write must never prevent the toggle from changing for the current visit.
     console.error("No se pudo guardar el estado de la rearmonización.", error);
+  }
+}
+
+const MODES_KEY = "el-silbador:reharmonization-modes";
+const DEFAULT_MODES: SuggestionMode[] = [1];
+
+/** The suggestion modes (1–4) the admin left active, shared by every song; just mode 1 when absent or unreadable. */
+export function readReharmonizationModes(): SuggestionMode[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(MODES_KEY) ?? "null");
+    if (!Array.isArray(parsed)) return [...DEFAULT_MODES];
+    return ([1, 2, 3, 4] as const).filter((mode) => parsed.includes(mode));
+  } catch {
+    // Storage can be denied or corrupt; the popup then starts with the default mode.
+    return [...DEFAULT_MODES];
+  }
+}
+
+export function saveReharmonizationModes(modes: SuggestionMode[]): void {
+  try {
+    window.localStorage.setItem(MODES_KEY, JSON.stringify(modes));
+  } catch (error) {
+    // A failed write must never prevent the modes from changing for the current visit.
+    console.error("No se pudieron guardar los modos de rearmonización.", error);
   }
 }

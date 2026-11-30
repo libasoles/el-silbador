@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   readLocalReharmonization,
+  readReharmonizationModes,
   readReharmonizationToggle,
+  saveReharmonizationModes,
   saveReharmonizationToggle,
   saveLocalReharmonizationKey,
   saveLocalReharmonizedChord,
@@ -53,5 +55,17 @@ describe("reharmonization toggle", () => {
     expect(readReharmonizationToggle()).toBe(true);
     saveReharmonizationToggle(false);
     expect(readReharmonizationToggle()).toBe(false);
+  });
+});
+
+describe("reharmonization modes", () => {
+  beforeEach(installFakeLocalStorage);
+
+  it("defaults to mode 1 and restores what was saved", () => {
+    expect(readReharmonizationModes()).toEqual([1]);
+    saveReharmonizationModes([2, 4]);
+    expect(readReharmonizationModes()).toEqual([2, 4]);
+    saveReharmonizationModes([]);
+    expect(readReharmonizationModes()).toEqual([]);
   });
 });
