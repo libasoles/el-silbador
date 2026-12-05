@@ -107,7 +107,6 @@ describe("admin stanza tools", () => {
       ...song.content,
       lyricsText,
       song: stanzaSong,
-      tracks: song.content.tracks.map((track) => ({ ...track, visible: true })),
       cells: { chords: { [slot(0)]: "Am", [slot(3)]: "G" }, vocalNotes: { [slot(0)]: "do" } },
     },
   };
