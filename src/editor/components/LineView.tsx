@@ -1,3 +1,4 @@
+import type { VerseAnnotation } from "../../core/stanzaTools";
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpLeft } from "lucide-react";
 import { chordToNoteNames } from "../../core/chordNotes";
@@ -136,11 +137,24 @@ function EdgeDropZone({ edge, dropTarget, rect, dragProps }: EdgeDropZoneProps) 
   );
 }
 
+function rhymeText(text: string, mark: { start: number; end: number } | undefined) {
+  if (!mark) return text;
+  return (
+    <>
+      {text.slice(0, mark.start)}
+      <span className="verse-rhyme-ending">
+        {text.slice(mark.start, mark.end)}
+      </span>
+      {text.slice(mark.end)}
+    </>
+  );
+}
+
 interface LineViewProps {
   line: Line;
   /** 1-based position in the song, to name the line for a screen reader while editing. */
   lineNumber?: number;
-  verseAnnotation?: { count?: number; rhyme?: string };
+  verseAnnotation?: VerseAnnotation;
   bisRule?: "single" | "start" | "middle" | "end";
   bisMarker?: boolean;
   /** A just-typed TAB still behaves as text until its author confirms the block, but shares the
@@ -870,7 +884,7 @@ function LyricLineView({
             {...syllableDragProps(syllable.id)}
             {...reharmonizationProps(syllable.id)}
           >
-            {freeText ? <FreeTextMarks text={syllable.text} /> : syllable.text}
+            {freeText ? <FreeTextMarks text={syllable.text} /> : rhymeText(syllable.text, verseAnnotation?.rhyme?.syllables.get(syllable.id))}
           </span>
         </Fragment>
       );
@@ -902,15 +916,10 @@ function LyricLineView({
           } as React.CSSProperties
         }
       >
-        {(verseAnnotation?.count !== undefined || verseAnnotation?.rhyme) && (
-          <span className="verse-annotation" data-verse-annotation contentEditable={false}>
-            {verseAnnotation.rhyme && <span className="verse-annotation__rhyme">({verseAnnotation.rhyme})</span>}
-            {verseAnnotation.count !== undefined && (
-              <span className="verse-annotation__count">
-                <span>{verseAnnotation.count}</span>
-                <small>{verseAnnotation.count === 1 ? "sílaba" : "sílabas"}</small>
-              </span>
-            )}
+        {verseAnnotation?.count !== undefined && (
+          <span className="verse-annotation__count" data-verse-annotation contentEditable={false}>
+            <span>{verseAnnotation.count}</span>
+            <small>{verseAnnotation.count === 1 ? "sílaba" : "sílabas"}</small>
           </span>
         )}
         {/* Chrome does not reliably paint its native caret on an otherwise-empty flex row, so the
@@ -999,6 +1008,17 @@ function LyricLineView({
         {/* Keep a React-owned caret anchor after a trailing space. Without it, the model drops
             that space while syllabifying and the next typed word is appended to the previous one. */}
         {trailingWhitespace.replaceAll(/\s/g, "\u00a0")}
+        {verseAnnotation?.rhyme && (
+          <span
+            className={`verse-rhyme-badge rhyme-badge fam-${verseAnnotation.rhyme.letter}`}
+            data-verse-annotation
+            contentEditable={false}
+            role="img"
+            aria-label={`Rima ${verseAnnotation.rhyme.letter}, ${verseAnnotation.rhyme.kind}`}
+          >
+            {verseAnnotation.rhyme.letter}
+          </span>
+        )}
       </div>
       <div ref={afterGroupRef}>{afterTracks.map((track) => renderTrackRow(track, lastRowSlotIds))}</div>
       {isWrapped

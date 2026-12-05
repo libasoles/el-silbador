@@ -10,8 +10,8 @@ it("uses sinalefa and final stress while leaving section labels, free text and B
   });
   const stanzas = songStanzas(state.song);
   expect(stanzas.map((stanza) => stanza.length)).toEqual([1, 2]);
-  expect([...songVerseAnnotations(stanzas).values()].map(({ count, letter }) => [count, letter])).toEqual([
-    [5, "a"], [5, "a"], [4, "—"],
+  expect([...songVerseAnnotations(stanzas, true).values()].map(({ count, rhyme }) => [count, rhyme?.letter])).toEqual([
+    [5, "a"], [5, "a"], [4, undefined],
   ]);
 });
 

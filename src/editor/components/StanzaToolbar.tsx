@@ -1,5 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
-import { AudioLines, Copy, ListOrdered, Music, type LucideIcon } from "lucide-react";
+import { ArrowDown, AudioLines, Guitar, ListOrdered, Music, type LucideIcon } from "lucide-react";
 import type { StanzaTrack } from "../../core/stanzaTools";
 import { IconButtonTooltip } from "./IconButtonTooltip";
 
@@ -22,10 +22,10 @@ function AnalysisSwitch({ label, icon: Icon, checked, onToggle }: {
   onToggle: () => void;
 }) {
   return (
-    <IconButtonTooltip tooltip={label} side="right">
+    <IconButtonTooltip tooltip={label} side="left">
       <button type="button" className="track-toolbar__toggle stanza-toolbar__switch"
         role="switch" aria-label={label} aria-checked={checked} onClick={onToggle}>
-        <Icon size={20} />
+        <Icon size={22} />
       </button>
     </IconButtonTooltip>
   );
@@ -40,15 +40,16 @@ function CopyTrack({ label, icon: Icon, unavailable, stanzaCount, onCopy }: {
 }) {
   return (
     <Popover.Root>
-      <IconButtonTooltip tooltip={unavailable ?? label} side="right">
+      <IconButtonTooltip tooltip={unavailable ?? label} side="left">
         <Popover.Trigger asChild>
-          <button type="button" className="action-toolbar__button" disabled={Boolean(unavailable)} aria-label={label}>
+          <button type="button" className="action-toolbar__button stanza-toolbar__copy" disabled={Boolean(unavailable)} aria-label={label}>
             <Icon size={20} />
+            <ArrowDown size={13} />
           </button>
         </Popover.Trigger>
       </IconButtonTooltip>
       <Popover.Portal>
-        <Popover.Content className="stanza-toolbar__destinations" side="right" align="start" sideOffset={8}
+        <Popover.Content className="stanza-toolbar__destinations" side="left" align="start" sideOffset={8}
           aria-label={label}>
           <p>Copiar de la primera estrofa a…</p>
           {Array.from({ length: Math.max(0, stanzaCount - 1) }, (_, index) => (
@@ -72,7 +73,7 @@ export function StanzaToolbar({
     <aside className="stanza-toolbar" aria-label="Herramientas de estrofas">
       <AnalysisSwitch label="Contar sílabas métricas" icon={ListOrdered} checked={syllables} onToggle={onToggleSyllables} />
       <AnalysisSwitch label="Detectar rimas" icon={AudioLines} checked={rhymes} onToggle={onToggleRhymes} />
-      <CopyTrack label="Copiar acordes de la primera estrofa" icon={Copy} stanzaCount={stanzaCount}
+      <CopyTrack label="Copiar acordes de la primera estrofa" icon={Guitar} stanzaCount={stanzaCount}
         unavailable={unavailable ?? (canCopyChords ? undefined : "La primera estrofa no tiene acordes")}
         onCopy={(index) => onCopy("chords", index)} />
       <CopyTrack label="Copiar melodía de la primera estrofa" icon={Music} stanzaCount={stanzaCount}

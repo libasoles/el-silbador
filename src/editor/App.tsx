@@ -709,9 +709,11 @@ function App({
   const stanzas = useMemo(() => showStanzaTools ? songStanzas(state.song) : [], [showStanzaTools, state.song]);
   const verseAnnotations = useMemo(() => {
     if (!showSyllableCounts && !showRhymes) return;
-    return new Map(Array.from(songVerseAnnotations(stanzas), ([id, { count, letter }]) => [
-      id, { count: showSyllableCounts ? count : undefined, rhyme: showRhymes && letter !== "—" ? letter : undefined },
-    ]));
+    const annotations = songVerseAnnotations(stanzas, showRhymes);
+    if (!showSyllableCounts) {
+      for (const annotation of annotations.values()) annotation.count = undefined;
+    }
+    return annotations;
   }, [showSyllableCounts, showRhymes, stanzas]);
 
   function copyStanzaTrack(track: StanzaTrack, targetIndex: number) {
@@ -1476,6 +1478,7 @@ function App({
               <SongView
                 song={displayed.song}
                 verseAnnotations={verseAnnotations}
+                showVerseRhymes={showStanzaTools && showRhymes}
                 lyricsText={state.lyricsText}
                 bisGroups={state.bisGroups}
                 merges={state.merges}

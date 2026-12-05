@@ -35,10 +35,54 @@ export function songStanzas(song: Song): Line[][] {
   return stanzas;
 }
 
-export function songVerseAnnotations(stanzas: Line[][]) {
-  const verses = stanzas.flat();
-  const readings = detectVerses(verses.map((line) => sungWords(line).map(wordText).join(" ")).join("\n"));
-  return new Map(verses.map((line, index) => [line.id, readings[index]!]));
+export interface VerseRhyme {
+  letter: string;
+  kind: "asonante" | "consonante";
+  syllables: Map<string, { start: number; end: number }>;
+}
+
+export interface VerseAnnotation {
+  count?: number;
+  rhyme?: VerseRhyme;
+}
+
+/** Convert an NFC column back to the original text without splitting combining marks. */
+function originalColumn(text: string, column: number) {
+  if (text.normalize("NFC").length === text.length) return column;
+  let normalized = 0;
+  for (const match of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
+    if (normalized >= column) return match.index;
+    normalized += match[0].normalize("NFC").length;
+  }
+  return text.length;
+}
+
+export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean) {
+  const verses = stanzas.flat().map((line) => ({ id: line.id, words: sungWords(line) }));
+  const readings = detectVerses(verses.map(({ words }) => words.map(wordText).join(" ")).join("\n"));
+  return new Map<string, VerseAnnotation>(verses.map(({ id, words }, index) => {
+    const { count, letter, kind, ending } = readings[index]!;
+    if (!showRhymes || !kind || !ending) return [id, { count }];
+
+    const syllables: VerseRhyme["syllables"] = new Map();
+    let offset = 0;
+    for (const word of words) {
+      for (const syllable of word.syllables) {
+        const length = syllable.text.normalize("NFC").length;
+        const start = Math.max(0, ending.start - offset);
+        const end = Math.min(length, ending.end - offset);
+        if (start < end) {
+          syllables.set(syllable.id, {
+            start: originalColumn(syllable.text, start),
+            end: originalColumn(syllable.text, end),
+          });
+        }
+        offset += length;
+      }
+      offset++;
+    }
+    return [id, { count, rhyme: { letter, kind, syllables } }];
+  }));
 }
 
 type StanzaState = Pick<EditorState, "merges" | "cells">;

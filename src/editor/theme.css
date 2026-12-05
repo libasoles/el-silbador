@@ -180,3 +180,13 @@ input {
     overflow-x: clip;
   }
 }
+
+/* Family colors shared by song and metric rhyme badges. */
+.rhyme-badge.fam-a { --rhyme-family-color: #3e7bd6; }
+.rhyme-badge.fam-b { --rhyme-family-color: #3f8f4f; }
+.rhyme-badge.fam-c { --rhyme-family-color: #d08a1f; }
+.rhyme-badge.fam-d { --rhyme-family-color: #b2478d; }
+.rhyme-badge.fam-e { --rhyme-family-color: #1f8f94; }
+.rhyme-badge.fam-f { --rhyme-family-color: #8a5a2b; }
+.rhyme-badge.fam-g { --rhyme-family-color: #6a4b79; }
+.rhyme-badge.fam-h { --rhyme-family-color: #c14b3a; }

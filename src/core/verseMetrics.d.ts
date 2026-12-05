@@ -11,4 +11,9 @@ interface MetricReading {
 }
 
 export function scan(text: string): MetricReading;
-export function detectVerses(text: string): { line: string; count: number; letter: string }[];
+export function detectVerses(text: string): {
+  count: number;
+  letter: string;
+  kind: "" | "asonante" | "consonante";
+  ending: { start: number; end: number } | null;
+}[];

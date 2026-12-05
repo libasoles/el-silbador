@@ -39,8 +39,7 @@
 .metrica-notebook .vtog.on::before,.metrica-notebook .vtog:hover::before{border-color:var(--purple)}
 .metrica-notebook .vtog:focus{outline:none}.metrica-notebook .vtog:focus-visible::before{border-color:var(--purple);box-shadow:0 0 0 3px #6a4b7966}
 .metrica-notebook .vend{grid-area:end;display:flex;align-items:center;gap:12px;align-self:start;padding-top:4px}
-.metrica-notebook .rhyme-badge{position:relative;display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border:3px solid currentColor;border-radius:50%;font:700 24px/1 var(--serif);color:#6a7064}
-.metrica-notebook .rhyme-badge.fam-a{color:#3e7bd6}.metrica-notebook .rhyme-badge.fam-b{color:#3f8f4f}.metrica-notebook .rhyme-badge.fam-c{color:#d08a1f}.metrica-notebook .rhyme-badge.fam-d{color:#b2478d}.metrica-notebook .rhyme-badge.fam-e{color:#1f8f94}.metrica-notebook .rhyme-badge.fam-f{color:#8a5a2b}.metrica-notebook .rhyme-badge.fam-g{color:#6a4b79}.metrica-notebook .rhyme-badge.fam-h{color:#c14b3a}
+.metrica-notebook .rhyme-badge{position:relative;display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border:3px solid currentColor;border-radius:50%;font:700 24px/1 var(--serif);color:var(--rhyme-family-color,#6a7064)}
 .metrica-notebook .rhyme-badge.fam-free{border-style:dashed;border-width:2px;color:#8b9182}
 .metrica-notebook .rhyme-badge.is-ok::after,.metrica-notebook .rhyme-badge.is-bad::after{position:absolute;right:-7px;top:-9px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 13px/1 var(--sans)}
 .metrica-notebook .rhyme-badge.is-ok::after{content:'✓';background:#31593b}.metrica-notebook .rhyme-badge.is-bad::after{content:'!';background:var(--rust)}

@@ -256,17 +256,26 @@
 }
 
 .app--stanza-tools {
-  padding-left: 5.25rem;
+  padding-right: clamp(4rem, calc(36rem - 50vw), 7rem);
+}
+
+.app--stanza-tools .track-toolbar,
+.app--stanza-tools .action-toolbar {
+  right: max(var(--sidebar-right), 3.65rem);
 }
 
 .stanza-toolbar {
   position: fixed;
   top: 9rem;
-  left: 0.75rem;
+  right: 12px;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   z-index: 5;
+}
+
+.stanza-toolbar__copy {
+  gap: 2px;
 }
 
 .stanza-toolbar__switch[aria-checked="true"] {
@@ -310,32 +319,51 @@
   color: var(--accent);
 }
 
-.verse-annotation {
+.verse-annotation__count {
   position: absolute;
-  top: 0;
-  right: calc(100% + 0.75rem);
-  height: 1.5rem;
+  top: 0.35rem;
+  right: calc(100% + 1rem);
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.12rem;
   color: var(--muted);
-  font: 0.72rem/1 var(--sans);
+  font: 0.85rem/1 var(--sans);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
-.verse-annotation__count {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-}
-
 .verse-annotation__count small {
-  font-size: 0.56rem;
+  font-size: 0.65rem;
 }
 
-.verse-annotation__rhyme {
+.song--rhymes {
+  margin-right: 2.5rem;
+}
+
+/* The badge sits outside the lyric row. A long editable verse can extend past the column. */
+.syllable-row:not(.syllable-row--wrap):has(.verse-rhyme-badge) {
+  width: max-content;
+  min-width: 100%;
+}
+
+.verse-rhyme-badge {
+  position: absolute;
+  left: calc(100% + 0.65rem);
+  top: 0;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--rhyme-family-color, var(--muted));
+  font: 700 1rem/1 var(--serif);
+  pointer-events: none;
+}
+
+.verse-rhyme-ending {
   color: var(--accent);
 }
 
@@ -541,7 +569,8 @@
 @media print {
   .stanza-toolbar,
   .stanza-toolbar__destinations,
-  .verse-annotation,
+  .verse-annotation__count,
+  .verse-rhyme-badge,
   .track-toolbar,
   .action-toolbar,
   .app-mark,
@@ -590,6 +619,11 @@
      page margin stays 1.5cm. */
   .song {
     zoom: 0.85;
+    margin-right: 0;
+  }
+
+  .verse-rhyme-ending {
+    color: inherit;
   }
 
   /* Print dialogs may omit element backgrounds. Draw the syllable guides as borders instead,

@@ -98,7 +98,7 @@ describe("reharmonization and the chords tool", () => {
 });
 
 describe("admin stanza tools", () => {
-  const lyricsText = "Canta la luna\nBrilla el sol\n\nVuela a la cuna\nSuena el tambor\n\nCruza la bruma";
+  const lyricsText = "Canta la luna\nBrilla el sol\n\nVuela a la cuna,\nSuena el tambor\n\nCruza la bruma";
   const stanzaSong = buildSong(lyricsText);
   const slot = (line: number, syllable = 0) => beforeSlotId(flattenSyllables(stanzaSong[line]!)[syllable]!.id);
   const detail = {
@@ -119,10 +119,19 @@ describe("admin stanza tools", () => {
     fireEvent.click(syllables);
     expect(within(verse).getByText("5")).toBeInTheDocument();
     fireEvent.click(rhymes);
-    expect(within(verse).getByText("(a)")).toBeInTheDocument();
+    const badge = within(verse).getByRole("img", { name: "Rima a, asonante" });
+    expect(badge).toHaveTextContent(/^a$/);
+    expect(badge).toHaveClass("rhyme-badge", "fam-a");
+    expect(verse.lastElementChild).toBe(badge);
+    expect(Array.from(verse.querySelectorAll(".verse-rhyme-ending"), (part) => part.textContent)).toEqual(["cu", "na"]);
+    expect(screen.getByRole("group", { name: "Renglón 5 de la letra" }))
+      .toContainElement(screen.getAllByRole("img", { name: "Rima b, asonante" })[1]!);
     fireEvent.click(syllables);
     expect(within(verse).queryByText("5")).toBeNull();
-    expect(within(verse).getByText("(a)")).toBeInTheDocument();
+    expect(badge).toBeInTheDocument();
+    fireEvent.click(rhymes);
+    expect(badge).not.toBeInTheDocument();
+    expect(verse.querySelector(".verse-rhyme-ending")).toBeNull();
   });
 
   it("copies a selected stanza and undoes each track in a separate step", async () => {
