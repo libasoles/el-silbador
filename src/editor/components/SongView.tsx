@@ -44,6 +44,7 @@ interface SongViewProps {
   chordVariants: Record<string, number>;
   pitchDirections: Record<string, PitchDirection>;
   showUnderline: boolean;
+  verseAnnotations?: ReadonlyMap<string, { count?: number; rhyme?: string }>;
   /** Admin-attached YouTube link (see App.tsx's track-toolbar button), rendered below the
    *  lyrics. `null`/`undefined` when none is set. */
   youtubeUrl?: string | null;
@@ -124,7 +125,7 @@ function nodesText(nodes: Iterable<Node>): string {
       continue;
     }
     if (!(node instanceof HTMLElement)) continue;
-    if (node.hasAttribute("data-empty-line-caret")) {
+    if (node.hasAttribute("data-verse-annotation") || node.hasAttribute("data-empty-line-caret")) {
       continue;
     }
     if (node.tagName === "BR") {
@@ -413,7 +414,7 @@ function walkAndPlaceCaret(nodes: Node[], remaining: number): number {
       continue;
     }
     if (!(node instanceof HTMLElement)) continue;
-    if (node.hasAttribute("data-empty-line-caret")) continue;
+    if (node.hasAttribute("data-verse-annotation") || node.hasAttribute("data-empty-line-caret")) continue;
     // A caret inside a non-editable element with no text of its own (a line-edge drop zone, a gap
     // inside a word) can't be typed at.
     if (node.getAttribute("contenteditable") === "false" && !node.textContent && !node.classList.contains("syllable-gap--word-boundary"))
@@ -608,6 +609,7 @@ export function SongView({
   chordVariants,
   pitchDirections,
   showUnderline,
+  verseAnnotations,
   youtubeUrl,
   footer,
   showHelp = true,
@@ -1719,6 +1721,7 @@ export function SongView({
             key={`${line.id}:${lineGenerations[line.id] ?? 0}`}
             line={line}
             lineNumber={index + 1}
+            verseAnnotation={verseAnnotations?.get(line.id)}
             bisRule={bisStyles.get(index)}
             bisMarker={BIS_AT_LINE_END.test(lyricLines[index] ?? "")}
             tabCandidate={canEdit && !isMobile && isTabLineText(lyricLines[index] ?? "")}

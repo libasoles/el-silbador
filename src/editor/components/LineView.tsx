@@ -140,6 +140,7 @@ interface LineViewProps {
   line: Line;
   /** 1-based position in the song, to name the line for a screen reader while editing. */
   lineNumber?: number;
+  verseAnnotation?: { count?: number; rhyme?: string };
   bisRule?: "single" | "start" | "middle" | "end";
   bisMarker?: boolean;
   /** A just-typed TAB still behaves as text until its author confirms the block, but shares the
@@ -185,6 +186,7 @@ interface LineViewProps {
 function LyricLineView({
   line,
   lineNumber,
+  verseAnnotation,
   bisRule,
   bisMarker = false,
   tabCandidate = false,
@@ -900,6 +902,17 @@ function LyricLineView({
           } as React.CSSProperties
         }
       >
+        {(verseAnnotation?.count !== undefined || verseAnnotation?.rhyme) && (
+          <span className="verse-annotation" data-verse-annotation contentEditable={false}>
+            {verseAnnotation.rhyme && <span className="verse-annotation__rhyme">({verseAnnotation.rhyme})</span>}
+            {verseAnnotation.count !== undefined && (
+              <span className="verse-annotation__count">
+                <span>{verseAnnotation.count}</span>
+                <small>{verseAnnotation.count === 1 ? "sílaba" : "sílabas"}</small>
+              </span>
+            )}
+          </span>
+        )}
         {/* Chrome does not reliably paint its native caret on an otherwise-empty flex row, so the
             `<br>` gives the browser a real anchor and the explicit `.lyric-caret` bar is the
             visible indicator while this line holds the document caret. Both are excluded from the

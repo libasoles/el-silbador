@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
 import { createInitialState, editorReducer } from "../core/state";
 import type { Action, PastedTab, ReconcileOptions } from "../core/state";
+import type { StanzaCopy } from "../core/stanzaTools";
 import type { ChordPlacement } from "../core/chordSheet";
 import type { EditorState, PitchDirection, TabBlock, TrackId } from "../core/types";
 import type { SongContent } from "../data/types";
@@ -139,6 +140,7 @@ export function useEditor(initialContent: SongContent | undefined, isMobile: boo
         dispatch({ type: "toggleSyllableMerge", lineId, aId, bId }),
       setCellText: (trackId: TrackId, slotId: string, text: string) =>
         dispatch({ type: "setCellText", trackId, slotId, text }),
+      copyStanzaTrack: (copy: StanzaCopy) => dispatch({ type: "copyStanzaTrack", copy }),
       moveCellText: (trackId: TrackId, fromSlotId: string, toSlotId: string) =>
         dispatch({ type: "moveCellText", trackId, fromSlotId, toSlotId }),
       dragPitchDirection: (slotId: string, direction: PitchDirection) =>

@@ -1,0 +1,62 @@
+import { expect, it } from "vitest";
+import { beforeSlotId, endSlotId, flattenSyllables, startSlotId } from "../model";
+import { createInitialState, editorReducer } from "../state";
+import { planStanzaCopy, songStanzas, songVerseAnnotations } from "../stanzaTools";
+
+it("uses sinalefa and final stress while leaving section labels, free text and BIS out of the analysis", () => {
+  const state = editorReducer(createInitialState(), {
+    type: "setLyricsText",
+    text: "Estrofa\nVuela a la cuna BIS\n<-- indicación -->\nEstribillo\nBrilla la luna\nEl tambor",
+  });
+  const stanzas = songStanzas(state.song);
+  expect(stanzas.map((stanza) => stanza.length)).toEqual([1, 2]);
+  expect([...songVerseAnnotations(stanzas).values()].map(({ count, letter }) => [count, letter])).toEqual([
+    [5, "a"], [5, "a"], [4, "—"],
+  ]);
+});
+
+it("respects metric positions even when the editor shows both syllables of a sinalefa", () => {
+  const state = editorReducer(createInitialState(), {
+    type: "setLyricsText",
+    text: "Canta la luna\n\nVuela a la cuna",
+  });
+  const [source, target] = songStanzas(state.song);
+  const sourceSlots = flattenSyllables(source![0]!).map(({ id }) => beforeSlotId(id));
+  const targetSlots = flattenSyllables(target![0]!).map(({ id }) => beforeSlotId(id));
+  state.cells.vocalNotes = { [sourceSlots[2]!]: "do", [sourceSlots[3]!]: "sol" };
+  state.pitchDirections = { [sourceSlots[3]!]: "up" };
+  const copy = planStanzaCopy(source!, target!, state, "vocalNotes");
+  const edited = editorReducer(state, { type: "copyStanzaTrack", copy });
+  expect(edited.cells.vocalNotes).toMatchObject({ [targetSlots[3]!]: "do", [targetSlots[4]!]: "sol" });
+  expect(edited.pitchDirections[targetSlots[4]!]).toBe("up");
+});
+
+it("preserves chord order, edge slots and chord variants when the destination has fewer syllables", () => {
+  const state = editorReducer(createInitialState(), {
+    type: "setLyricsText",
+    text: "Canta la luna\n\nSol",
+  });
+  const [source, target] = songStanzas(state.song);
+  const from = source![0]!;
+  const to = target![0]!;
+  const syllables = flattenSyllables(from);
+  state.cells.chords = {
+    [startSlotId(from.id)]: "Am",
+    [startSlotId(from.id, 1)]: "E7",
+    [beforeSlotId(syllables[0]!.id)]: "C",
+    [beforeSlotId(syllables[2]!.id)]: "G",
+    [endSlotId(from.id)]: "F",
+  };
+  state.chordVariants = { [beforeSlotId(syllables[2]!.id)]: 2 };
+  const copy = planStanzaCopy(source!, target!, state, "chords");
+  const edited = editorReducer(state, { type: "copyStanzaTrack", copy });
+  expect(copy.omitted).toBe(0);
+  expect(edited.cells.chords).toMatchObject({
+    [startSlotId(to.id)]: "Am",
+    [startSlotId(to.id, 1)]: "E7",
+    [beforeSlotId(flattenSyllables(to)[0]!.id)]: "C",
+    [endSlotId(to.id)]: "G",
+    [endSlotId(to.id, 1)]: "F",
+  });
+  expect(edited.chordVariants[endSlotId(to.id)]).toBe(2);
+});

@@ -44,6 +44,8 @@ import type { IconTooltipSide } from "./components/iconTooltipPlacement";
 import { ChordDragTutorialExample } from "./components/ChordDragTutorialExample";
 import { MelodyTutorialExample } from "./components/MelodyTutorialExample";
 import { SongPerformers } from "./components/SongPerformers";
+import { StanzaToolbar } from "./components/StanzaToolbar";
+import { planStanzaCopy, songStanzas, songVerseAnnotations, stanzaHasTrack, type StanzaTrack } from "../core/stanzaTools";
 import { SongView } from "./components/SongView";
 import { partituraUrlOf } from "../core/partituraLink";
 import type { PartituraLinkDialog as PartituraLinkDialogComponent } from "./components/PartituraLinkDialog";
@@ -344,6 +346,8 @@ function App({
   const mobileSidebarMenuRef = useRef<HTMLElement>(null);
   const [forking, setForking] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showSyllableCounts, setShowSyllableCounts] = useState(false);
+  const [showRhymes, setShowRhymes] = useState(false);
   const [reharmonizationOn, setReharmonizationOnState] = useState(false);
   const setReharmonizationOn = (on: boolean) => {
     setReharmonizationOnState(on);
@@ -701,6 +705,32 @@ function App({
   // its `/editar` URL turns on the owner's authoring tools.
   const isAuthoring = isOwnSong && !(readOnly && songSlug);
   const canEditOnThisDevice = isAuthoring && !isMobile;
+  const showStanzaTools = isAdmin && !isMobile && contentLoaded;
+  const stanzas = useMemo(() => showStanzaTools ? songStanzas(state.song) : [], [showStanzaTools, state.song]);
+  const verseAnnotations = useMemo(() => {
+    if (!showSyllableCounts && !showRhymes) return;
+    return new Map(Array.from(songVerseAnnotations(stanzas), ([id, { count, letter }]) => [
+      id, { count: showSyllableCounts ? count : undefined, rhyme: showRhymes && letter !== "—" ? letter : undefined },
+    ]));
+  }, [showSyllableCounts, showRhymes, stanzas]);
+
+  function copyStanzaTrack(track: StanzaTrack, targetIndex: number) {
+    const source = stanzas[0];
+    const target = stanzas[targetIndex];
+    if (!showStanzaTools || !canEditOnThisDevice || !source || !target || targetIndex < 1) return;
+    const copy = planStanzaCopy(source, target, state, track);
+    const omitted = copy.omitted === 1 ? "1 anotación quedó sin lugar." : `${copy.omitted} anotaciones quedaron sin lugar.`;
+    if (copy.placements.length === 0) {
+      showToast({ title: "No se pudo copiar a esta estrofa", description: copy.omitted ? omitted : undefined });
+      return;
+    }
+    actions.copyStanzaTrack(copy);
+    showToast({
+      variant: "success",
+      title: track === "chords" ? `Acordes copiados a la estrofa ${targetIndex + 1}` : `Melodía copiada a la estrofa ${targetIndex + 1}`,
+      description: `${copy.omitted ? omitted + " " : ""}Podés deshacer con Ctrl+Z o ⌘Z.`,
+    });
+  }
   // Wait for an existing song's owner before choosing a mode. Otherwise an owner's song fetched
   // after hydration could briefly receive a reader-only transformation before editing is known.
   const readerMode =
@@ -1169,7 +1199,7 @@ function App({
           : "Guardar canción";
 
   return (
-    <main className="app">
+    <main className={showStanzaTools ? "app app--stanza-tools" : "app"}>
       <LibraryReturnLink className="app-mark">
         <SilbadorIcon />
       </LibraryReturnLink>
@@ -1425,12 +1455,27 @@ function App({
               )}
             </aside>
 
+            {showStanzaTools && (
+              <StanzaToolbar
+                syllables={showSyllableCounts}
+                rhymes={showRhymes}
+                onToggleSyllables={() => setShowSyllableCounts((value) => !value)}
+                onToggleRhymes={() => setShowRhymes((value) => !value)}
+                stanzaCount={stanzas.length}
+                canCopyChords={stanzaHasTrack(stanzas[0] ?? [], state, "chords")}
+                canCopyMelody={stanzaHasTrack(stanzas[0] ?? [], state, "vocalNotes")}
+                canEdit={canEditOnThisDevice}
+                onCopy={copyStanzaTrack}
+              />
+            )}
+
             {!contentLoaded ? (
               <SongViewSkeleton />
             ) : (
               <ReaderChordPositionsContext.Provider value={rememberedChordPositions}>
               <SongView
                 song={displayed.song}
+                verseAnnotations={verseAnnotations}
                 lyricsText={state.lyricsText}
                 bisGroups={state.bisGroups}
                 merges={state.merges}

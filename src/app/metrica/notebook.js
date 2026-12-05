@@ -1,3 +1,4 @@
+import { detectVerses, plain, rhymeOf as rhymeWithPhonology, scan, wordInfo } from "../../core/verseMetrics";
 import { metricDialogMarkup, mountMetricDialog } from "./metricDialog";
 import { mountNotebookTabs } from "./notebookTabs";
 import { mountCampo } from "../campo-semantico/campo";
@@ -5,81 +6,13 @@ import { mountRhymeTips } from "./rhymeTips";
 import { mountLibre } from "../verso-libre/libre";
 import { mountNotebookSettings } from "./notebookSettings";
 
-// Adapted from verso-y-raíz/lab.html. Keep the metric, rhyme and editing behavior together.
+// Adapted from verso-y-raíz/lab.html.
 // This imperative editor owns only the descendants of `page`; React owns its lifecycle.
 export function mountMetrica(page, icons, mode = "metrica") {
  const controller=new AbortController(),cleanups=[];
  const listen=(target,type,handler,options={})=>target.addEventListener(type,handler,{...options,signal:controller.signal});
  const notebookSettings=mountNotebookSettings(page,icons.settings,controller.signal);
  const mountFichas=box=>mountNotebookTabs(box,{signal:controller.signal,onCleanup:fn=>cleanups.push(fn)});
-
-const vowels = 'aeiouáéíóúü';
-const isV = c => vowels.includes(c);
-const strong = c => 'aeoáéó'.includes(c);
-const weakAccent = c => 'íú'.includes(c);
-const onsets = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','tr','ch','ll','rr','tl','qu','gu']);
-const unstressed = new Set(['el','la','los','las','un','una','unos','unas','me','te','se','lo','le','nos','os','les','mi','mis','tu','tus','su','sus','de','del','a','al','en','con','por','sin','y','o','u','ni','que','si']);
-function wordInfo(raw) {
- const word = raw.toLocaleLowerCase('es').normalize('NFC');
- if (!/^[a-záéíóúüñ]+$/i.test(word)) return null;
- const chars = [...word];
- const vocal = i => isV(chars[i]) && !(chars[i]==='u' && i>0 && 'qg'.includes(chars[i-1]) && 'eéií'.includes(chars[i+1]||' ')) || (chars[i]==='y' && i===chars.length-1);
- const nuclei=[];
- for(let i=0;i<chars.length;i++) {
-  if(!vocal(i)) continue;
-  const previous=nuclei.at(-1);
-  if(previous && (i===previous.end+1 || (i===previous.end+2 && chars[i-1]==='h'))) {
-   const a=chars[previous.end],b=chars[i];
-   if(!weakAccent(a)&&!weakAccent(b)&&!(strong(a)&&strong(b))&&a!==b) {previous.end=i;continue;}
-  }
-  nuclei.push({start:i,end:i});
- }
- if(!nuclei.length) return null;
- const cuts=[0];
- for(let i=1;i<nuclei.length;i++) {
-  const prev=nuclei[i-1], next=nuclei[i];
-  const gap=word.slice(prev.end+1,next.start);
-  let cut=next.start;
-  if(gap.length===1) cut=prev.end+1;
-  else if(gap.length>=2) cut=next.start-(onsets.has(gap.slice(-2))?2:1);
-  cuts.push(cut);
- }
- cuts.push(word.length);
- const syllables=cuts.slice(0,-1).map((c,i)=>word.slice(c,cuts[i+1]));
- let stress=syllables.findIndex(s=>/[áéíóú]/.test(s));
- if(stress<0) stress=syllables.length===1?0:Math.max(0,syllables.length-(/[aeiouü]$|[aeiouü][ns]$/.test(word)?2:1));
- const distance=syllables.length-stress;
- const type=syllables.length===1?'monosílaba':distance===1?'aguda':distance===2?'grave':distance===3?'esdrújula':'sobresdrújula';
- const special=word.endsWith('mente')&&word.length>5;
- const base=special?wordInfo(word.slice(0,-5)):null;
- const stresses=special&&base?[base.stress,syllables.length-2]:[stress];
- return {word,syllables,stress,stresses,type,tonic:!unstressed.has(word),special};
-}
-// Hiatos de dos vocales abiertas distintas (tra·or, po·e·ta, le·ón): suelen leerse como una sola sílaba (sinéresis).
-const openBase = c => c.normalize('NFD')[0];
-const openHiatus = (a, b) => 'aeoáéó'.includes(a.at(-1)) && 'aeoáéó'.includes(b[0]) && openBase(a.at(-1)) !== openBase(b[0]);
-// «synaeresis» puede ser true (sólo «extraordinaria») o un objeto con has(clave): las sinéresis elegidas, con clave palabra#sílaba.
-function scan(text, disabled=new Set(), synaeresis=false) {
- const words=[...text.matchAll(/[a-záéíóúüñ]+/gi)].map(m=>{const w=wordInfo(m[0]);if(w)w.index=m.index;return w;}).filter(Boolean);
- if(synaeresis===true)for(const w of words)if(w.word==='extraordinaria'){w.syllables=['ex','traor','di','na','ria'];w.stress=3;w.stresses=[3];}
- const groups=[], joins=[], hiatus=[]; let total=0;
- words.forEach((w,wi)=>w.syllables.forEach((s,si)=>{
-  const item={text:s,tonic:w.stresses.includes(si)&&w.tonic,wi,si};
-  const prev=words[wi-1];let key;
-  const canJoin=si===0&&prev&&/[aeiouáéíóúüy]$/.test(prev.word)&&(/^h?[aeiouáéíóúü]/.test(w.word)||w.word==='y');
-  if(canJoin){key=prev.word+'|'+w.word;joins.push({id:wi,key,label:prev.syllables.at(-1)+'‿'+s,active:!disabled.has(wi,key)});}
-  const hKey=`${w.word}#${si}`,canMerge=si>0&&openHiatus(w.syllables[si-1],s),merged=canMerge&&typeof synaeresis==='object'&&!!synaeresis&&synaeresis.has(hKey);
-  if(canMerge)hiatus.push({id:wi,si,key:hKey,label:w.syllables[si-1]+'‿'+s,active:merged});
-  if(merged||(canJoin&&!disabled.has(wi,key))) groups.at(-1).push(item);
-  else groups.push([item]);
-  total++;
- }));
- const last=words.at(-1);
- // Una sinéresis después del último acento acorta el final: héroe (hé·ro·e) se lee grave.
- const after=last?last.syllables.length-last.stress-hiatus.filter(h=>h.id===words.length-1&&h.active&&h.si>last.stress).length:0;
- const adjustment=!last||last.special?0:after<=1?1:after===2?0:-1;
- return {words,groups,joins,hiatus,total,adjustment,count:groups.length+adjustment,last};
-}
 
 // Regiones del español, registros y léxico regional para la ayuda de rima.
 // La región se deduce sin red: zona horaria del navegador y, si no alcanza, el idioma. Nada sale de la página.
@@ -217,24 +150,7 @@ const lexicon={
  }
 };
 
-// Lectura aproximada rioplatense: seseo y yeísmo; no reemplaza el oído.
-const plain=s=>s.replaceAll('ñ','~').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('~','ñ');
-function rhymeOf(raw,kind='consonante'){
- const w=typeof raw==='string'?wordInfo(raw):raw;
- if(!w)return null;
- const syllable=w.syllables[w.stress];
- const nuclei=[...syllable.matchAll(/[aeiouáéíóúüy]/g)];
- const vowel=nuclei.find(m=>/[áéíóú]/.test(m[0]))||nuclei.find(m=>/[aeo]/.test(m[0]))||nuclei.at(-1);
- if(!vowel)return null;
- const tail=syllable.slice(vowel.index)+w.syllables.slice(w.stress+1).join('');
- let sound=plain(tail).replace(/qu/g,'k').replace(/gu(?=[ei])/g,'g').replace(/g(?=[ei])/g,'j').replace(/ch/g,'§').replace(/ll/g,'y').replace(/h/g,'').replace(/c(?=[ei])|z/g,phonology.distincion?'θ':'s').replace(/c/g,'k').replace(/v/g,'b');
- if(kind==='asonante'){
-  const syllables=[syllable.slice(vowel.index),...w.syllables.slice(w.stress+1)];
-  const selected=syllables.length>2?[syllables[0],syllables.at(-1)]:syllables;
-  sound=selected.map(s=>{s=plain(s).replace(/qu/g,'q').replace(/gu(?=[ei])/g,'g');return s.match(/[aeo]/)?.[0]||s.match(/[iuy]/)?.[0]?.replace('y','i')||'';}).join('');
- }
- return {key:sound,tail,word:w.word,syllables:[syllable.slice(vowel.index),...w.syllables.slice(w.stress+1)],type:w.type};
-}
+const rhymeOf=(raw,kind)=>rhymeWithPhonology(raw,kind,phonology.distincion);
 const folk=`copla baguala vidala guitarra vihuela chacarera zamba cueca payada tonada quebrada alborada madrugada empanada ramada enamorada callada cantada tierra sierra guerra primavera espera madera tranquera carrera hoguera frontera cantora aurora señora hora sonora mora llorona luna fortuna cuna laguna tuna puna pluma espuma bruma río rocío frío mío bravío vacío desvío camino destino vino pino peregrino remolino vecino molino campesino argentino sendero guitarrero coplero lucero sombrero arriero aguacero enero febrero romero compañero pañuelo cielo consuelo desvelo vuelo suelo anhelo abuelo duelo velo memoria historia gloria victoria canto llanto encanto espanto tanto santo campo pampa estampa guitarra parra cigarra jarra barro carro cerro hierro destierro pueblo sueño dueño leño pequeño norte monte horizonte noche broche derroche estrella huella bella doncella querella desvela consuela escuela espuela canela vela solitaria extraordinaria plegaria milenaria diaria mañana ventana cercana hermana lejana paisana campana lana gana temprana canción corazón fogón malón facón pasión emoción ilusión tradición oración reunión rincón región amor dolor cantor payador tambor flor calor valor fulgor rumor voz arroz adiós sol arrebol caracol farol cantar bailar soñar andar guitarrear regresar recordar lugar hogar mar volar aromar mamá papá allá acá está será va paz luz cruz raíz maíz país feliz aprendiz poncho rancho ancho chancho lazo abrazo paso ocaso pedazo brazo verano hermano lejano serrano paisano mano piano humano brisa sonrisa prisa ceniza caricia delicia alma calma palma rama fama llama cama drama casa brasa masa plaza raza pájaro pájaros cántaro cántaros música músico músicos mágico mágicos mágico trágico trágicos rústico rústicos último últimos íntimo íntimos lágrima lágrimas ánima ánimas décima décimas séptima séptimas América`;
 const common=`vida herida querida perdida partida salida bienvenida olvido nido ruido latido sentido vestido sonido oído vivido nacido florecido florecer crecer nacer querer volver saber amanecer atardecer mujer ayer placer correr beber leer ver tener poder ser hacer sueño ensueño silencio ausencia presencia paciencia ciencia esencia distancia infancia fragancia esperanza danza lanza balanza confianza templanza belleza tristeza riqueza pobreza firmeza nobleza certeza pureza alegría poesía melodía armonía día todavía compañía lejanía agonía maravilla semilla orilla sencilla amarilla mejilla lucir vivir sentir partir latir venir reír abrir seguir escribir porvenir azul abedul amistad soledad libertad verdad claridad eternidad bondad ciudad andariegoiego redondo hondo profundo mundo segundo fecundo oscuro puro futuro maduro seguro duro apuro verde pierde muerde recuerdo acuerdo cuerdo izquierdo agua fragua lengua yegua nieve leve breve mueve suave ave llave nave llueve nueve suerte muerte fuerte verte puerta abierta despierta despierto puerto muerto cierto desierto concierto cuento viento aliento tiempo intento pensamiento sentimiento contento momento tormento lento acento alimento alimento florido floresta fiesta siesta cuesta respuesta propuesta puente fuente corriente valiente creciente gente mente frente caliente paciente siempre simple libre tigre sangre hambre nombre hombre cobre pobre sobre`.replace('andariegoiego','andariego');
 const extra=`cama dama trama gama flama panorama programa poema tema sistema problema ola cola paloma loma goma aroma idioma sombra nube altura dulzura ternura locura hermosura cintura figura ventura aventura criatura pintura montura costura frescura amargura bravura llanura lectura cultura aldea idea marea chacra tapera ribera pradera bandera quimera cantera ladera villa capilla vaina lluvia envidia audacia gracia desgracia noticia justicia malicia pericia grupa tropa copa sopa ropa popa tierra piedra hiedra yedra estrella centella botella rosa mariposa hermosa preciosa dichosa maravillosa airosa pampa lampa rampa carpa harpa cuerda cuerpo cuero puerco duerme verso universo reverso diverso inverso viaje coraje paisaje mensaje lenguaje ropaje homenaje salvaje mensajero pasajero cartero artesano guerrero obrero compañera ligera vera entera primera postrera pregonero lugareño pañuelo cielo hielo pelo celo fuego juego ruego riego sosiego manto quebranto sino trino tino vino pino mensual caudal cristal canal rural total mortal final ideal real leal sal mal tal metal puñal umbral ventanal trigal maizal pajonal arenal rosal naranjal sauzal ombú tabú bambú jamás además atrás detrás compás demás más quizás estás serás darás verás irás sabrás podrás tendrás vendrás dirás harás querrás amén también después adiós aquí allí ahí así allá acá cantá bailá soñá andá volvé vení viví comé bebé sentí partí corazones`;
@@ -711,39 +627,7 @@ const forms=[
  ]}
 ];
 
-// Mide cada verso y agrupa los finales que riman; solo informa, no corrige ni exige nada.
-function detect(text){
- // Una línea en blanco separa estrofas: cada verso recuerda la suya.
- let stanza=0,gap=false;
- const lines=[];
- for(const raw of text.split(/\r?\n/)){const line=raw.trim();if(!line){gap=lines.length>0;continue;}if(gap){stanza++;gap=false;}lines.push({line,stanza});}
- const rows=lines.map(({line,stanza})=>{
-  const reading=readLine(line),last=reading.last;
-  // La tónica se ubica en el texto tal como se escribió: la lectura con tildes restauradas conserva los mismos índices.
-  const stress=last&&last.tonic?last.stresses.at(-1):-1,start=stress<0?0:last.index+last.syllables.slice(0,stress).join('').length;
-  return {line,stanza,count:reading.words.length?reading.count:0,pronounced:reading.groups.length,cons:last&&rhymeOf(last,'consonante')?.key,ason:last&&rhymeOf(last,'asonante')?.key,letter:'—',consLetter:'—',kind:'',tonic:stress<0?null:[start,start+last.syllables[stress].length]};
- });
- const groups=new Map();
- rows.forEach((r,i)=>{if(r.ason)groups.set(r.ason,[...(groups.get(r.ason)||[]),i]);});
- let next=0;
- for(const i of rows.keys()){
-  const members=groups.get(rows[i].ason);
-  if(!members||members.length<2||rows[i].letter!=='—')continue;
-  const letter=String.fromCharCode(97+next++%26),kind=members.every(j=>rows[j].cons===rows[i].cons)?'consonante':'asonante';
-  members.forEach(j=>{rows[j].letter=letter;rows[j].kind=kind;});
- }
- // Solo para reconocer formas: la rima consonante separa familias que la asonancia fusiona.
- const byCons=new Map();
- rows.forEach((r,i)=>{if(r.cons)byCons.set(r.cons,[...(byCons.get(r.cons)||[]),i]);});
- next=0;
- for(const [i,r] of rows.entries()){
-  const members=byCons.get(r.cons);
-  if(!members||members.length<2||r.consLetter!=='—')continue;
-  const letter=String.fromCharCode(97+next++%26);
-  members.forEach(j=>{rows[j].consLetter=letter;});
- }
- return rows;
-}
+const detect=text=>detectVerses(text,readLine,phonology.distincion);
 // ¿Las letras detectadas responden al esquema? Cada familia del esquema debe ser una letra propia; los versos libres no pueden rimar con ellas.
 function fits(rows,pattern,meterOf,tolerance,key){
  const map=new Map(),used=new Set();let approximate=false;

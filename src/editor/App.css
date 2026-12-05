@@ -255,6 +255,90 @@
   z-index: 5;
 }
 
+.app--stanza-tools {
+  padding-left: 5.25rem;
+}
+
+.stanza-toolbar {
+  position: fixed;
+  top: 9rem;
+  left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 5;
+}
+
+.stanza-toolbar__switch[aria-checked="true"] {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.stanza-toolbar__destinations {
+  z-index: 25;
+  display: grid;
+  gap: 0.25rem;
+  overflow-y: auto;
+  max-height: var(--radix-popover-content-available-height);
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 0.875rem var(--sans);
+  box-shadow: 0 0.3rem 1rem rgb(0 0 0 / 12%);
+}
+
+.stanza-toolbar__destinations p {
+  margin: 0.25rem 0.5rem;
+  color: var(--muted);
+}
+
+.stanza-toolbar__destinations button {
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stanza-toolbar__destinations button:hover,
+.stanza-toolbar__destinations button:focus-visible {
+  color: var(--accent);
+}
+
+.verse-annotation {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 0.75rem);
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--muted);
+  font: 0.72rem/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.verse-annotation__count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+
+.verse-annotation__count small {
+  font-size: 0.56rem;
+}
+
+.verse-annotation__rhyme {
+  color: var(--accent);
+}
+
 /* Mobile keeps these same controls out of the reading flow until the reader asks for them.
    The trigger occupies the original top-of-sidebar position; the panel opens leftward from it,
    leaving the page header and its close button entirely separate. */
@@ -455,6 +539,9 @@
 }
 
 @media print {
+  .stanza-toolbar,
+  .stanza-toolbar__destinations,
+  .verse-annotation,
   .track-toolbar,
   .action-toolbar,
   .app-mark,

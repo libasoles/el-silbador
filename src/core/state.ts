@@ -1,3 +1,4 @@
+import type { StanzaCopy } from "./stanzaTools";
 import type { CarryOver } from "./model";
 import {
   areAdjacent,
@@ -193,6 +194,7 @@ export type Action =
   | { type: "resyllabify"; lineId: string; wordId: string; newText: string }
   | { type: "toggleSyllableMerge"; lineId: string; aId: string; bId: string }
   | { type: "setCellText"; trackId: TrackId; slotId: string; text: string }
+  | { type: "copyStanzaTrack"; copy: StanzaCopy }
   | { type: "moveCellText"; trackId: TrackId; fromSlotId: string; toSlotId: string }
   | { type: "setChordVariant"; slotId: string; index: number }
   | { type: "dragPitchDirection"; slotId: string; direction: PitchDirection }
@@ -284,6 +286,9 @@ export function editorReducer(state: EditorState, action: Action): EditorState {
         // capitalizes on its own.
         action.trackId === "vocalNotes" ? action.text.toLowerCase() : action.text,
       );
+
+    case "copyStanzaTrack":
+      return applyStanzaCopy(state, action.copy);
 
     case "moveCellText":
       return applyMoveCellText(state, action.trackId, action.fromSlotId, action.toSlotId);
@@ -799,6 +804,31 @@ function compactEdgeSlots(
     chordVariants: trackId === "chords" ? nextChordVariants : chordVariants,
     pitchDirections: trackId === "vocalNotes" ? nextPitchDirections : pitchDirections,
   };
+}
+
+function applyStanzaCopy(state: EditorState, { track, clear, placements }: StanzaCopy): EditorState {
+  if (placements.length === 0) return state;
+
+  const original = state.cells[track] ?? {};
+  const cells = { ...original };
+  const isChords = track === "chords";
+  const originalMetadata = isChords ? state.chordVariants : state.pitchDirections;
+  const chordVariants = isChords ? { ...state.chordVariants } : state.chordVariants;
+  const pitchDirections = isChords ? state.pitchDirections : { ...state.pitchDirections };
+  const metadata = isChords ? chordVariants : pitchDirections;
+  for (const slotId of clear) {
+    delete cells[slotId];
+    delete metadata[slotId];
+  }
+  for (const { from, to } of placements) {
+    cells[to] = original[from]!;
+    if (isChords && from in state.chordVariants) chordVariants[to] = state.chordVariants[from]!;
+    if (!isChords && from in state.pitchDirections) pitchDirections[to] = state.pitchDirections[from]!;
+  }
+  const changed = [...clear, ...placements.map(({ to }) => to)].some(
+    (id) => (cells[id] ?? "") !== (original[id] ?? "") || metadata[id] !== originalMetadata[id],
+  );
+  return changed ? { ...state, cells: { ...state.cells, [track]: cells }, chordVariants, pitchDirections } : state;
 }
 
 function applySetCellText(state: EditorState, trackId: TrackId, slotId: string, text: string): EditorState {

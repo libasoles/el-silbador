@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeSlotId, buildSong, flattenSyllables, getLineCellSlots } from "../core/model";
 import { createInitialState } from "../core/state";
@@ -41,14 +41,14 @@ const song: SongDetail = {
   content: { ...initial, title: "Canción", author: "Autor" },
 };
 
-async function renderSong(admin: boolean) {
-  mockMatchMedia(false);
+async function renderSong(admin: boolean, { mobile = false, readOnly = false, detail = song } = {}) {
+  mockMatchMedia(mobile);
   mocks.admin.mockResolvedValue(admin);
   const client = new QueryClient();
-  client.setQueryData(songQueryKeys.bySlug(song.slug), song);
+  client.setQueryData(songQueryKeys.bySlug(detail.slug), detail);
   render(
     <QueryClientProvider client={client}>
-      <App songSlug={song.slug} initialSong={song} readOnly={false} />
+      <App songSlug={detail.slug} initialSong={detail} readOnly={readOnly} />
     </QueryClientProvider>,
   );
   await waitFor(() => expect(client.getQueryData(profileQueryKeys.role("owner"))).toBe(admin));
@@ -95,4 +95,69 @@ describe("reharmonization and the chords tool", () => {
     await renderSong(false);
     expect(screen.queryByRole("button", { name: "Rearmonización" })).toBeNull();
   });
+});
+
+describe("admin stanza tools", () => {
+  const lyricsText = "Canta la luna\nBrilla el sol\n\nVuela a la cuna\nSuena el tambor\n\nCruza la bruma";
+  const stanzaSong = buildSong(lyricsText);
+  const slot = (line: number, syllable = 0) => beforeSlotId(flattenSyllables(stanzaSong[line]!)[syllable]!.id);
+  const detail = {
+    ...song,
+    content: {
+      ...song.content,
+      lyricsText,
+      song: stanzaSong,
+      tracks: song.content.tracks.map((track) => ({ ...track, visible: true })),
+      cells: { chords: { [slot(0)]: "Am", [slot(3)]: "G" }, vocalNotes: { [slot(0)]: "do" } },
+    },
+  };
+
+  it("shows independent analysis switches and marks rhyming verses", async () => {
+    await renderSong(true, { detail });
+    const syllables = await screen.findByRole("switch", { name: "Contar sílabas métricas" });
+    const rhymes = screen.getByRole("switch", { name: "Detectar rimas" });
+    const verse = screen.getByRole("group", { name: "Renglón 4 de la letra" });
+    fireEvent.click(syllables);
+    expect(within(verse).getByText("5")).toBeInTheDocument();
+    fireEvent.click(rhymes);
+    expect(within(verse).getByText("(a)")).toBeInTheDocument();
+    fireEvent.click(syllables);
+    expect(within(verse).queryByText("5")).toBeNull();
+    expect(within(verse).getByText("(a)")).toBeInTheDocument();
+  });
+
+  it("copies a selected stanza and undoes each track in a separate step", async () => {
+    await renderSong(true, { detail });
+    const destination = screen.getByRole("group", { name: "Renglón 4 de la letra" }).parentElement!;
+    fireEvent.click(await screen.findByRole("button", { name: "Copiar acordes de la primera estrofa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Estrofa 2" }));
+    expect(within(destination).getByText("Am")).toBeInTheDocument();
+    expect(within(destination).queryByText("G")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copiar melodía de la primera estrofa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Estrofa 3" }));
+    const third = screen.getByRole("group", { name: "Renglón 7 de la letra" }).parentElement!;
+    expect(third.querySelector('[data-track="vocalNotes"]')).toHaveTextContent("do");
+
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(third.querySelector('[data-track="vocalNotes"]')).not.toHaveTextContent("do");
+    expect(within(destination).getByText("Am")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "z", metaKey: true });
+    expect(within(destination).getByText("G")).toBeInTheDocument();
+  });
+
+  it("keeps analysis in desktop reading mode and disables the copy actions", async () => {
+    await renderSong(true, { detail, readOnly: true });
+    expect(await screen.findByRole("switch", { name: "Detectar rimas" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Copiar acordes de la primera estrofa" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Copiar melodía de la primera estrofa" })).toBeDisabled();
+  });
+
+  it.each([{ admin: true, mobile: true }, { admin: false, mobile: false }])(
+    "keeps the toolbar unmounted with admin=$admin and mobile=$mobile",
+    async ({ admin, mobile }) => {
+      await renderSong(admin, { detail, mobile });
+      expect(screen.queryByRole("complementary", { name: "Herramientas de estrofas" })).toBeNull();
+    },
+  );
 });
