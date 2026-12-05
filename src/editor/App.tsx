@@ -82,6 +82,7 @@ import { pdfDocumentTitle } from "./pdfFilename";
 import { useToast } from "./toastContext";
 import { songEditPath } from "./songPaths";
 import { useIsMobile } from "./useIsMobile";
+import { useStanzaAnalysisPreferences } from "./useStanzaAnalysisPreferences";
 import {
   readLocalReharmonization,
   readReharmonizationToggle,
@@ -346,8 +347,7 @@ function App({
   const mobileSidebarMenuRef = useRef<HTMLElement>(null);
   const [forking, setForking] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [showSyllableCounts, setShowSyllableCounts] = useState(false);
-  const [showRhymes, setShowRhymes] = useState(false);
+  const { showSyllableCounts, showRhymes, toggleSyllableCounts, toggleRhymes } = useStanzaAnalysisPreferences();
   const [reharmonizationOn, setReharmonizationOnState] = useState(false);
   const setReharmonizationOn = (on: boolean) => {
     setReharmonizationOnState(on);
@@ -1461,8 +1461,8 @@ function App({
               <StanzaToolbar
                 syllables={showSyllableCounts}
                 rhymes={showRhymes}
-                onToggleSyllables={() => setShowSyllableCounts((value) => !value)}
-                onToggleRhymes={() => setShowRhymes((value) => !value)}
+                onToggleSyllables={toggleSyllableCounts}
+                onToggleRhymes={toggleRhymes}
                 stanzaCount={stanzas.length}
                 canCopyChords={stanzaHasTrack(stanzas[0] ?? [], state, "chords")}
                 canCopyMelody={stanzaHasTrack(stanzas[0] ?? [], state, "vocalNotes")}

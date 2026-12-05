@@ -111,15 +111,21 @@ describe("admin stanza tools", () => {
     },
   };
 
-  it("shows independent analysis switches and marks rhyming verses", async () => {
-    await renderSong(true, { detail });
+  const analysisLyrics = "Canta la luna\nCanto al mar\nSueña la laguna\nVoy a navegar\n\nVuela a la cuna,\nSuena el tambor\nBrilla la fortuna\nCanta el corazón\n\nCruza la bruma";
+  const analysisDetail = {
+    ...detail,
+    content: { ...detail.content, lyricsText: analysisLyrics, song: buildSong(analysisLyrics), cells: {} },
+  };
+
+  it("shows independent analysis switches and restarts rhyme letters in each stanza", async () => {
+    await renderSong(true, { detail: analysisDetail });
     const syllables = await screen.findByRole("switch", { name: "Contar sílabas métricas" });
     const rhymes = screen.getByRole("switch", { name: "Detectar rimas" });
-    const verse = screen.getByRole("group", { name: "Renglón 4 de la letra" });
+    const verse = screen.getByRole("group", { name: "Renglón 6 de la letra" });
     fireEvent.click(syllables);
     expect(within(verse).getByText("5")).toBeInTheDocument();
     fireEvent.click(rhymes);
-    const badge = within(verse).getByRole("img", { name: "Rima a, asonante" });
+    const badge = within(verse).getByRole("img", { name: "Rima a, consonante" });
     expect(badge).toHaveAttribute("data-rhyme-letter", "a");
     expect(badge).toHaveClass("rhyme-badge", "fam-a");
     const lastWord = verse.querySelector(".verse-rhyme-anchor");
@@ -127,14 +133,38 @@ describe("admin stanza tools", () => {
     expect(lastWord).toHaveTextContent(/^cuna,$/);
     expect(verse.querySelectorAll(".verse-rhyme-tonic")).toHaveLength(1);
     expect(verse.querySelector(".verse-rhyme-tonic")).toHaveTextContent(/^cu$/);
-    expect(screen.getByRole("group", { name: "Renglón 5 de la letra" }))
-      .toContainElement(screen.getAllByRole("img", { name: "Rima b, asonante" })[1]!);
+    expect(within(screen.getByRole("group", { name: "Renglón 1 de la letra" }))
+      .getByRole("img", { name: "Rima a, consonante" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Renglón 2 de la letra" }))
+      .getByRole("img", { name: "Rima b, consonante" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Renglón 7 de la letra" }))
+      .getByRole("img", { name: "Rima b, asonante" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Renglón 11 de la letra" }))
+      .queryByRole("img", { name: /Rima/ })).toBeNull();
     fireEvent.click(syllables);
     expect(within(verse).queryByText("5")).toBeNull();
     expect(badge).toBeInTheDocument();
     fireEvent.click(rhymes);
     expect(badge).not.toBeInTheDocument();
     expect(verse.querySelector(".verse-rhyme-tonic")).toBeNull();
+  });
+
+  it("remembers both analysis switches when another song opens", async () => {
+    await renderSong(true, { detail: analysisDetail });
+    fireEvent.click(await screen.findByRole("switch", { name: "Contar sílabas métricas" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Detectar rimas" }));
+    cleanup();
+
+    await renderSong(true, { detail: { ...analysisDetail, slug: "otra-cancion" } });
+    expect(await screen.findByRole("switch", { name: "Contar sílabas métricas", checked: true })).toBeInTheDocument();
+    const rhymes = screen.getByRole("switch", { name: "Detectar rimas", checked: true });
+    expect(screen.getAllByRole("img", { name: "Rima a, consonante" })).toHaveLength(4);
+
+    fireEvent.click(rhymes);
+    cleanup();
+    await renderSong(true, { detail: analysisDetail });
+    expect(await screen.findByRole("switch", { name: "Detectar rimas", checked: false })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Contar sílabas métricas", checked: true })).toBeInTheDocument();
   });
 
   it("copies a selected stanza and undoes each track in a separate step", async () => {

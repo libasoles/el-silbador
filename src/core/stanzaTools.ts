@@ -58,9 +58,13 @@ function originalColumn(text: string, column: number) {
 }
 
 export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean) {
-  const verses = stanzas.flat().map((line) => ({ id: line.id, words: sungWords(line) }));
+  return new Map(stanzas.flatMap((stanza) => stanzaVerseAnnotations(stanza, showRhymes)));
+}
+
+function stanzaVerseAnnotations(stanza: Line[], showRhymes: boolean) {
+  const verses = stanza.map((line) => ({ id: line.id, words: sungWords(line) }));
   const readings = detectVerses(verses.map(({ words }) => words.map(wordText).join(" ")).join("\n"));
-  return new Map<string, VerseAnnotation>(verses.map(({ id, words }, index) => {
+  return verses.map<[string, VerseAnnotation]>(({ id, words }, index) => {
     const { count, letter, kind, rhymeTonic } = readings[index]!;
     if (!showRhymes || !kind || !rhymeTonic) return [id, { count }];
 
@@ -82,7 +86,7 @@ export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean) {
       offset++;
     }
     return [id, { count, rhyme: { letter, kind, syllables } }];
-  }));
+  });
 }
 
 type StanzaState = Pick<EditorState, "merges" | "cells">;
