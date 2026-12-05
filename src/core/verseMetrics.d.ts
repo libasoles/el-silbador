@@ -15,5 +15,5 @@ export function detectVerses(text: string): {
   count: number;
   letter: string;
   kind: "" | "asonante" | "consonante";
-  ending: { start: number; end: number } | null;
+  rhymeTonic: { start: number; end: number } | null;
 }[];

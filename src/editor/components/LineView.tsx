@@ -142,7 +142,7 @@ function rhymeText(text: string, mark: { start: number; end: number } | undefine
   return (
     <>
       {text.slice(0, mark.start)}
-      <span className="verse-rhyme-ending">
+      <span className="verse-rhyme-tonic">
         {text.slice(mark.start, mark.end)}
       </span>
       {text.slice(mark.end)}
@@ -945,6 +945,7 @@ function LyricLineView({
           const firstSyllable = word.syllables[0];
           const prevWord = wIndex > 0 ? line.words[wIndex - 1] : null;
           const prevSyllable = prevWord ? prevWord.syllables[prevWord.syllables.length - 1] : null;
+          const rhymeBadge = wIndex === line.words.length - 1 ? verseAnnotation?.rhyme : undefined;
           const touchesBis = isUnsungWord(word) || (prevWord !== null && isUnsungWord(prevWord));
 
           return (
@@ -982,7 +983,10 @@ function LyricLineView({
               ) : null}
               {/* A word's own syllables (and the merge buttons between them) never split across a
                   wrap \u2014 only readOnly wraps at all, so only it needs the unbreakable wrapper. */}
-              <span className={bisMarker && wIndex === line.words.length - 1 ? "bis-marker" : undefined}>
+              <span className={[
+                bisMarker && wIndex === line.words.length - 1 && "bis-marker",
+                rhymeBadge && "verse-rhyme-anchor",
+              ].filter(Boolean).join(" ") || undefined}>
                 {bisMarker && wIndex === line.words.length - 1 ? (
                   <span contentEditable={false}>
                     <BisIcon aria-hidden="true" className="bis-marker__icon" size="0.85em" />
@@ -992,6 +996,17 @@ function LyricLineView({
                   <span className="word-group">{renderWordContent(word)}</span>
                 ) : (
                   renderWordContent(word)
+                )}
+                {/* CSS draws the letter so it stays out of the editable lyric's text. */}
+                {rhymeBadge && (
+                  <span
+                    className={`verse-rhyme-badge rhyme-badge fam-${rhymeBadge.letter}`}
+                    data-rhyme-letter={rhymeBadge.letter}
+                    data-verse-annotation
+                    contentEditable={false}
+                    role="img"
+                    aria-label={`Rima ${rhymeBadge.letter}, ${rhymeBadge.kind}`}
+                  />
                 )}
               </span>
             </Fragment>
@@ -1008,17 +1023,6 @@ function LyricLineView({
         {/* Keep a React-owned caret anchor after a trailing space. Without it, the model drops
             that space while syllabifying and the next typed word is appended to the previous one. */}
         {trailingWhitespace.replaceAll(/\s/g, "\u00a0")}
-        {verseAnnotation?.rhyme && (
-          <span
-            className={`verse-rhyme-badge rhyme-badge fam-${verseAnnotation.rhyme.letter}`}
-            data-verse-annotation
-            contentEditable={false}
-            role="img"
-            aria-label={`Rima ${verseAnnotation.rhyme.letter}, ${verseAnnotation.rhyme.kind}`}
-          >
-            {verseAnnotation.rhyme.letter}
-          </span>
-        )}
       </div>
       <div ref={afterGroupRef}>{afterTracks.map((track) => renderTrackRow(track, lastRowSlotIds))}</div>
       {isWrapped

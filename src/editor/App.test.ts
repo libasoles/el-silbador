@@ -423,10 +423,12 @@ describe("application mark", () => {
     expect(app).toContain('className="app-mark"');
     expect(app).toContain('href="/"');
     expect(themeStyles).toMatch(
-      /\.app-mark\s*\{[\s\S]*position: fixed[\s\S]*top: 1rem[\s\S]*left: 1rem/,
+      /\.app-mark\s*\{[\s\S]*position: fixed[\s\S]*top: 1rem[\s\S]*left: var\(--app-mark-left\)/,
     );
+    expect(themeStyles).toContain("--app-mark-left: 1rem");
+    expect(themeStyles).toContain("--app-mark-size: 3.25rem");
     expect(themeStyles).toMatch(/\.app-mark\s*\{[\s\S]*color: #000/);
-    expect(themeStyles).toMatch(/\.app-mark\s*\{[\s\S]*width: 3\.25rem/);
+    expect(themeStyles).toMatch(/\.app-mark\s*\{[\s\S]*width: var\(--app-mark-size\)/);
   });
 });
 

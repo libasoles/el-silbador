@@ -46,7 +46,6 @@ interface SongViewProps {
   pitchDirections: Record<string, PitchDirection>;
   showUnderline: boolean;
   verseAnnotations?: ReadonlyMap<string, VerseAnnotation>;
-  showVerseRhymes?: boolean;
   /** Admin-attached YouTube link (see App.tsx's track-toolbar button), rendered below the
    *  lyrics. `null`/`undefined` when none is set. */
   youtubeUrl?: string | null;
@@ -612,7 +611,6 @@ export function SongView({
   pitchDirections,
   showUnderline,
   verseAnnotations,
-  showVerseRhymes,
   youtubeUrl,
   footer,
   showHelp = true,
@@ -1443,7 +1441,6 @@ export function SongView({
         ref={rootRef}
         className={
           "song" +
-          (showVerseRhymes ? " song--rhymes" : "") +
           (song.length === 0 ? " song--empty" : "") +
           (!hasVisibleAnnotations ? " song--annotations-hidden" : "") +
           (isFocused && tabCaret ? " song--tab-caret" : "") +

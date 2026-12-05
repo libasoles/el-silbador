@@ -61,16 +61,16 @@ export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean) {
   const verses = stanzas.flat().map((line) => ({ id: line.id, words: sungWords(line) }));
   const readings = detectVerses(verses.map(({ words }) => words.map(wordText).join(" ")).join("\n"));
   return new Map<string, VerseAnnotation>(verses.map(({ id, words }, index) => {
-    const { count, letter, kind, ending } = readings[index]!;
-    if (!showRhymes || !kind || !ending) return [id, { count }];
+    const { count, letter, kind, rhymeTonic } = readings[index]!;
+    if (!showRhymes || !kind || !rhymeTonic) return [id, { count }];
 
     const syllables: VerseRhyme["syllables"] = new Map();
     let offset = 0;
     for (const word of words) {
       for (const syllable of word.syllables) {
         const length = syllable.text.normalize("NFC").length;
-        const start = Math.max(0, ending.start - offset);
-        const end = Math.min(length, ending.end - offset);
+        const start = Math.max(0, rhymeTonic.start - offset);
+        const end = Math.min(length, rhymeTonic.end - offset);
         if (start < end) {
           syllables.set(syllable.id, {
             start: originalColumn(syllable.text, start),

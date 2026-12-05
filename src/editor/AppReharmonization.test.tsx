@@ -120,10 +120,13 @@ describe("admin stanza tools", () => {
     expect(within(verse).getByText("5")).toBeInTheDocument();
     fireEvent.click(rhymes);
     const badge = within(verse).getByRole("img", { name: "Rima a, asonante" });
-    expect(badge).toHaveTextContent(/^a$/);
+    expect(badge).toHaveAttribute("data-rhyme-letter", "a");
     expect(badge).toHaveClass("rhyme-badge", "fam-a");
-    expect(verse.lastElementChild).toBe(badge);
-    expect(Array.from(verse.querySelectorAll(".verse-rhyme-ending"), (part) => part.textContent)).toEqual(["cu", "na"]);
+    const lastWord = verse.querySelector(".verse-rhyme-anchor");
+    expect(lastWord).toContainElement(badge);
+    expect(lastWord).toHaveTextContent(/^cuna,$/);
+    expect(verse.querySelectorAll(".verse-rhyme-tonic")).toHaveLength(1);
+    expect(verse.querySelector(".verse-rhyme-tonic")).toHaveTextContent(/^cu$/);
     expect(screen.getByRole("group", { name: "Renglón 5 de la letra" }))
       .toContainElement(screen.getAllByRole("img", { name: "Rima b, asonante" })[1]!);
     fireEvent.click(syllables);
@@ -131,7 +134,7 @@ describe("admin stanza tools", () => {
     expect(badge).toBeInTheDocument();
     fireEvent.click(rhymes);
     expect(badge).not.toBeInTheDocument();
-    expect(verse.querySelector(".verse-rhyme-ending")).toBeNull();
+    expect(verse.querySelector(".verse-rhyme-tonic")).toBeNull();
   });
 
   it("copies a selected stanza and undoes each track in a separate step", async () => {

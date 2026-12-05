@@ -97,8 +97,8 @@ export function detectVerses(text,readLine=scan,distincion=false){
   // La tónica se ubica en el texto tal como se escribió: la lectura con tildes restauradas conserva los mismos índices.
   const stress=last&&last.tonic?last.stresses.at(-1):-1,start=stress<0?0:last.index+last.syllables.slice(0,stress).join('').length;
   const rhymeStart=last?last.index+last.syllables.slice(0,last.stress).join('').length:0;
-  const ending=last?{start:rhymeStart,end:last.index+last.word.length}:null;
-  return {line,stanza,ending,count:reading.words.length?reading.count:0,pronounced:reading.groups.length,cons:last&&rhymeOf(last,'consonante',distincion)?.key,ason:last&&rhymeOf(last,'asonante')?.key,letter:'—',consLetter:'—',kind:'',tonic:stress<0?null:[start,start+last.syllables[stress].length]};
+  const rhymeTonic=last?{start:rhymeStart,end:rhymeStart+last.syllables[last.stress].length}:null;
+  return {line,stanza,rhymeTonic,count:reading.words.length?reading.count:0,pronounced:reading.groups.length,cons:last&&rhymeOf(last,'consonante',distincion)?.key,ason:last&&rhymeOf(last,'asonante')?.key,letter:'—',consLetter:'—',kind:'',tonic:stress<0?null:[start,start+last.syllables[stress].length]};
  });
  const groups=new Map();
  rows.forEach((r,i)=>{if(r.ason)groups.set(r.ason,[...(groups.get(r.ason)||[]),i]);});

@@ -256,18 +256,13 @@
 }
 
 .app--stanza-tools {
-  padding-right: clamp(4rem, calc(36rem - 50vw), 7rem);
-}
-
-.app--stanza-tools .track-toolbar,
-.app--stanza-tools .action-toolbar {
-  right: max(var(--sidebar-right), 3.65rem);
+  padding-left: 5.25rem;
 }
 
 .stanza-toolbar {
   position: fixed;
   top: 9rem;
-  right: 12px;
+  left: calc(var(--app-mark-left) + (var(--app-mark-size) - 2.4rem) / 2);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -276,6 +271,17 @@
 
 .stanza-toolbar__copy {
   gap: 2px;
+}
+
+.stanza-toolbar__rhyme-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--rhyme-family-color);
+  font: 700 0.85rem/1 var(--serif);
+}
+
+.stanza-toolbar__rhyme-icon > * {
+  grid-area: 1 / 1;
 }
 
 .stanza-toolbar__switch[aria-checked="true"] {
@@ -328,34 +334,32 @@
   align-items: flex-end;
   gap: 0.12rem;
   color: var(--muted);
-  font: 0.85rem/1 var(--sans);
+  font: 0.95rem/1 var(--serif);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
 .verse-annotation__count small {
-  font-size: 0.65rem;
+  font: 0.75rem/1 var(--sans);
 }
 
-.song--rhymes {
-  margin-right: 2.5rem;
-}
-
-/* The badge sits outside the lyric row. A long editable verse can extend past the column. */
-.syllable-row:not(.syllable-row--wrap):has(.verse-rhyme-badge) {
-  width: max-content;
-  min-width: 100%;
+.verse-rhyme-anchor {
+  --rhyme-badge-size: 1.5rem;
+  --rhyme-badge-gap: 0.4rem;
+  position: relative;
+  margin-right: calc(var(--rhyme-badge-size) + var(--rhyme-badge-gap));
 }
 
 .verse-rhyme-badge {
   position: absolute;
-  left: calc(100% + 0.65rem);
-  top: 0;
+  left: calc(100% + var(--rhyme-badge-gap));
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: var(--rhyme-badge-size);
+  height: var(--rhyme-badge-size);
   border: 2px solid currentColor;
   border-radius: 50%;
   color: var(--rhyme-family-color, var(--muted));
@@ -363,8 +367,21 @@
   pointer-events: none;
 }
 
-.verse-rhyme-ending {
-  color: var(--accent);
+.verse-rhyme-badge::before {
+  content: attr(data-rhyme-letter);
+}
+
+@media screen {
+  .verse-rhyme-tonic {
+    color: var(--rhyme-blue);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.14em;
+  }
+
+  .syllable:has(.verse-rhyme-tonic)::after {
+    visibility: hidden;
+  }
 }
 
 /* Mobile keeps these same controls out of the reading flow until the reader asks for them.
@@ -619,11 +636,10 @@
      page margin stays 1.5cm. */
   .song {
     zoom: 0.85;
-    margin-right: 0;
   }
 
-  .verse-rhyme-ending {
-    color: inherit;
+  .verse-rhyme-anchor {
+    margin-right: 0;
   }
 
   /* Print dialogs may omit element backgrounds. Draw the syllable guides as borders instead,

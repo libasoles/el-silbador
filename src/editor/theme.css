@@ -15,6 +15,9 @@
   /* Shared right anchor for .track-toolbar/.action-toolbar (App.css) and, below 62.5rem, for
      .app-close-tooltip and .transpose-widget too (App.css/TransposeWidget.css) — see those rules'
      own comments for why the latter two only borrow it in that range. */
+  --app-mark-left: 1rem;
+  --app-mark-size: 3.25rem;
+  --rhyme-blue: #3e7bd6;
   --sidebar-right: max(0.75rem, calc((100vw - 56rem) / 2 + 0.5rem));
 }
 
@@ -58,11 +61,11 @@ input {
 .app-mark {
   position: fixed;
   top: 1rem;
-  left: 1rem;
+  left: var(--app-mark-left);
   z-index: 5;
   display: block;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: var(--app-mark-size);
+  height: var(--app-mark-size);
   padding: 0;
   color: #000;
   text-decoration: none;
@@ -182,7 +185,7 @@ input {
 }
 
 /* Family colors shared by song and metric rhyme badges. */
-.rhyme-badge.fam-a { --rhyme-family-color: #3e7bd6; }
+.rhyme-badge.fam-a { --rhyme-family-color: var(--rhyme-blue); }
 .rhyme-badge.fam-b { --rhyme-family-color: #3f8f4f; }
 .rhyme-badge.fam-c { --rhyme-family-color: #d08a1f; }
 .rhyme-badge.fam-d { --rhyme-family-color: #b2478d; }

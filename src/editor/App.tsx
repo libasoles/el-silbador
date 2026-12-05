@@ -1478,7 +1478,6 @@ function App({
               <SongView
                 song={displayed.song}
                 verseAnnotations={verseAnnotations}
-                showVerseRhymes={showStanzaTools && showRhymes}
                 lyricsText={state.lyricsText}
                 bisGroups={state.bisGroups}
                 merges={state.merges}
