@@ -1,4 +1,4 @@
-import { detectVerses, plain, rhymeOf as rhymeWithPhonology, scan, wordInfo } from "../../core/verseMetrics";
+import { detectVerses, plain, restoreTilde, rhymeOf as rhymeWithPhonology, scan, wordInfo } from "../../core/verseMetrics";
 import { metricDialogMarkup, mountMetricDialog } from "./metricDialog";
 import { mountNotebookTabs } from "./notebookTabs";
 import { mountCampo } from "../campo-semantico/campo";
@@ -196,14 +196,6 @@ const rhymeWords=[...new Set([...curated,...conjugations,...regional.keys()])].m
  const tags=regional.get(word)||null;
  return {word,folk:folkWords.has(word),tier:folkWords.has(word)?0:curated.has(word)?1:2,tags,base:regionalBase.has(word),exclusive:!!tags&&!curated.has(word)&&!general.has(word),verb:general.has(word)&&!curated.has(word),info:wordInfo(word)};
 }).filter(w=>w.info);
-// Las tildes que casi nunca se escriben en un borrador se restauran sólo para leer el verso: la palabra sin tilde no existe.
-const tildeless=new Map('jamás además atrás detrás quizás también después adiós así aquí allí ahí allá acá canción corazón razón pasión emoción ilusión tradición oración reunión rincón región fogón malón balcón perdón ladrón camión estación nación versión sensación visión decisión día días tía tías mía mías mío míos vía vías guía guías lío río ríos frío fría frías fríos vacío vacía vacías ríe sonríe sonrío oído oídos país países raíz raíces maíz baúl ataúd poesía alegría melodía armonía energía compañía fantasía melancolía agonía sinfonía biografía geografía travesía osadía cortesía bahía policía valentía cobardía hipocresía filosofía teoría ironía sabiduría simpatía tenía venía decía podía quería sabía vivía sentía salía veía creía leía caía oía reía habría podría tendría vendría haría diría iría estaría'.split(' ').map(w=>[plain(w),w]));
-// Una palabra sin tilde que termina en «on» casi siempre es aguda escrita sin tilde (chabón, melocotón); lo grave en «-on» no existe salvo nombres propios.
-const graveOn=new Set(['jason','newton','aaron']);
-const guessOn=k=>/^[a-zñ]{2,}on$/.test(k)&&!graveOn.has(k);
-// Terminaciones que casi siempre llevan tilde en la í (brujerías, geografía). Otras en «-ia» son diptongo (historia, gracia): ahí no se puede saber sin la palabra.
-const guessIa=k=>/^[a-zñ]+(er|log|graf|fon|nom)ias?$/.test(k);
-const restoreTilde=text=>text.replace(/[a-záéíóúüñ]+/gi,w=>{const k=w.toLowerCase();return tildeless.get(k)||(guessOn(k)?w.slice(0,-2)+(w.endsWith('ON')?'ÓN':'ón'):guessIa(k)?w.replace(/ia(s?)$/i,(m,z)=>'ía'+z):w);});
 // «joined» es el conjunto de sinalefas elegidas en ese verso; sin él se aplican todas las posibles.
 const policy=joined=>joined&&{has:(wi,key)=>!joined.has(key)};
 const readLine=(line,joined)=>scan(restoreTilde(line),policy(joined),joined&&{has:key=>joined.has(key)});

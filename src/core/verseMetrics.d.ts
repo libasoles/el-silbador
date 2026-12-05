@@ -10,8 +10,9 @@ interface MetricReading {
   count: number;
 }
 
+export function restoreTilde(text: string): string;
 export function scan(text: string): MetricReading;
-export function detectVerses(text: string): {
+export function detectVerses(text: string, readLine?: (line: string) => MetricReading): {
   count: number;
   letter: string;
   kind: "" | "asonante" | "consonante";

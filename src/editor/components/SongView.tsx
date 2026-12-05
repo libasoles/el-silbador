@@ -21,6 +21,7 @@ import type {
 import { splitAsciiTabs, type PasteSegment } from "../../core/asciiTabPaste";
 import { loadAsciiTabs, loadedAsciiTabs } from "../asciiTabsLoader";
 import { useIsMobile } from "../useIsMobile";
+import { useRhymeTips } from "../useRhymeTips";
 import { pitchDirectionFromDrag, type DragDelta } from "../pitchDragGesture";
 import { shouldPreserveTextSelection } from "../selectionGesture";
 import { EditorHelp } from "./EditorHelp";
@@ -638,6 +639,7 @@ export function SongView({
   onRemoveTabBlock,
 }: SongViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  useRhymeTips(rootRef);
   const pendingCaret = useRef<CaretPosition | null>(null);
   const selectionGesture = useRef<{
     pointerId: number;

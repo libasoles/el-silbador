@@ -1008,6 +1008,8 @@ function LyricLineView({
                   <span
                     className={`verse-rhyme-badge rhyme-badge fam-${rhymeBadge.letter}`}
                     data-rhyme-letter={rhymeBadge.letter}
+                    data-rhyme-family={rhymeBadge.letter}
+                    data-rhyme-first={String(rhymeBadge.first)}
                     data-verse-annotation
                     contentEditable={false}
                     role="img"

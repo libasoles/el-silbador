@@ -8,7 +8,10 @@ import {
   startSlotId,
 } from "./model";
 import type { EditorState, Line, Song } from "./types";
-import { detectVerses, scan } from "./verseMetrics";
+import { detectVerses, restoreTilde, scan } from "./verseMetrics";
+
+/** Same reading as the Métrica pages: common words written without their accent keep their stress. */
+const readVerse = (text: string) => scan(restoreTilde(text));
 
 export type StanzaTrack = "chords" | "vocalNotes";
 
@@ -38,6 +41,8 @@ export function songStanzas(song: Song): Line[][] {
 export interface VerseRhyme {
   letter: string;
   kind: "asonante" | "consonante";
+  /** The first verse of its family in the stanza: the others rhyme with it. */
+  first: boolean;
   syllables: Map<string, { start: number; end: number }>;
 }
 
@@ -63,7 +68,8 @@ export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean) {
 
 function stanzaVerseAnnotations(stanza: Line[], showRhymes: boolean) {
   const verses = stanza.map((line) => ({ id: line.id, words: sungWords(line) }));
-  const readings = detectVerses(verses.map(({ words }) => words.map(wordText).join(" ")).join("\n"));
+  const readings = detectVerses(verses.map(({ words }) => words.map(wordText).join(" ")).join("\n"), readVerse);
+  const seen = new Set<string>();
   return verses.map<[string, VerseAnnotation]>(({ id, words }, index) => {
     const { count, letter, kind, rhymeTonic } = readings[index]!;
     if (!showRhymes || !kind || !rhymeTonic) return [id, { count }];
@@ -85,7 +91,9 @@ function stanzaVerseAnnotations(stanza: Line[], showRhymes: boolean) {
       }
       offset++;
     }
-    return [id, { count, rhyme: { letter, kind, syllables } }];
+    const first = !seen.has(letter);
+    seen.add(letter);
+    return [id, { count, rhyme: { letter, kind, first, syllables } }];
   });
 }
 
@@ -94,7 +102,7 @@ type Slot = { id: string; group: number; fraction: number; gap: boolean };
 
 function verseSlots(line: Line, { merges, cells }: StanzaState, track: StanzaTrack) {
   const words = sungWords(line);
-  const reading = scan(words.map(wordText).join(" "));
+  const reading = readVerse(words.map(wordText).join(" "));
   const groupStarts = reading.groups.map(([first]) => {
     const word = reading.words[first!.wi]!;
     return word.index + word.syllables.slice(0, first!.si).join("").length;

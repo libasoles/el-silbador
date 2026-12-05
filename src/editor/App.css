@@ -382,17 +382,74 @@
   border-radius: 50%;
   color: var(--rhyme-family-color, var(--muted));
   font: 700 1rem/1 var(--serif);
-  pointer-events: none;
+  cursor: help;
 }
 
 .verse-rhyme-badge::before {
   content: attr(data-rhyme-letter);
 }
 
+/* Center each letter by its own shape: the x-height for a, c, e…, up to the ascender for b, d, h…,
+   and down to the descender for g, p, q, y. */
 .stanza-toolbar__rhyme-icon > span,
-.verse-rhyme-badge::before {
-  /* The serif lowercase glyph sits a little below the center of its line box. */
+.verse-rhyme-badge::before,
+.rhyme-badge__letter {
   translate: 0 -0.08em;
+}
+
+@supports (text-box: trim-both ex alphabetic) {
+  .stanza-toolbar__rhyme-icon > span,
+  .verse-rhyme-badge::before,
+  .rhyme-badge__letter {
+    text-box: trim-both ex alphabetic;
+    translate: none;
+  }
+
+  .rhyme-badge:is([data-rhyme-letter="b"], [data-rhyme-letter="d"], [data-rhyme-letter="f"],
+    [data-rhyme-letter="h"], [data-rhyme-letter="i"], [data-rhyme-letter="k"],
+    [data-rhyme-letter="l"], [data-rhyme-letter="t"])::before,
+  .rhyme-badge:is([data-rhyme-letter="b"], [data-rhyme-letter="d"], [data-rhyme-letter="f"],
+    [data-rhyme-letter="h"], [data-rhyme-letter="i"], [data-rhyme-letter="k"],
+    [data-rhyme-letter="l"], [data-rhyme-letter="t"]) > .rhyme-badge__letter {
+    text-box: trim-both cap alphabetic;
+  }
+
+  .rhyme-badge:is([data-rhyme-letter="g"], [data-rhyme-letter="p"], [data-rhyme-letter="q"],
+    [data-rhyme-letter="y"])::before,
+  .rhyme-badge:is([data-rhyme-letter="g"], [data-rhyme-letter="p"], [data-rhyme-letter="q"],
+    [data-rhyme-letter="y"]) > .rhyme-badge__letter {
+    translate: 0 -0.1em;
+  }
+}
+
+/* Same explanation as the Métrica pages, attached to the page so it stays out of the lyric. */
+.badge-tip {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.4 var(--sans);
+  box-shadow: 0 6px 18px #2b302a30;
+}
+
+.badge-tip .rhyme-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--rhyme-family-color, var(--muted));
+  font: 700 13px/1 var(--serif);
 }
 
 @media screen {

@@ -52,7 +52,8 @@ export function scan(text, disabled=new Set(), synaeresis=false) {
  words.forEach((w,wi)=>w.syllables.forEach((s,si)=>{
   const item={text:s,tonic:w.stresses.includes(si)&&w.tonic,wi,si};
   const prev=words[wi-1];let key;
-  const canJoin=si===0&&prev&&/[aeiouáéíóúüy]$/.test(prev.word)&&(/^h?[aeiouáéíóúü]/.test(w.word)||w.word==='y');
+  // Una «y» final tras vocal (voy, hoy, muy) pasa a la sílaba siguiente como consonante: vo·ya, no voy‿a.
+  const canJoin=si===0&&prev&&/[aeiouáéíóúüy]$/.test(prev.word)&&!/[aeiouáéíóúü]y$/.test(prev.word)&&(/^h?[aeiouáéíóúü]/.test(w.word)||w.word==='y');
   if(canJoin){key=prev.word+'|'+w.word;joins.push({id:wi,key,label:prev.syllables.at(-1)+'‿'+s,active:!disabled.has(wi,key)});}
   const hKey=`${w.word}#${si}`,canMerge=si>0&&openHiatus(w.syllables[si-1],s),merged=canMerge&&typeof synaeresis==='object'&&!!synaeresis&&synaeresis.has(hKey);
   if(canMerge)hiatus.push({id:wi,si,key:hKey,label:w.syllables[si-1]+'‿'+s,active:merged});
@@ -85,6 +86,15 @@ export function rhymeOf(raw,kind='consonante',distincion=false){
  }
  return {key:sound,tail,word:w.word,syllables:[syllable.slice(vowel.index),...w.syllables.slice(w.stress+1)],type:w.type};
 }
+
+// Las tildes que casi nunca se escriben en un borrador se restauran sólo para leer el verso: la palabra sin tilde no existe.
+const tildeless=new Map('jamás además atrás detrás quizás también después adiós así aquí allí ahí allá acá canción corazón razón pasión emoción ilusión tradición oración reunión rincón región fogón malón balcón perdón ladrón camión estación nación versión sensación visión decisión día días tía tías mía mías mío míos vía vías guía guías lío río ríos frío fría frías fríos vacío vacía vacías ríe sonríe sonrío oído oídos país países raíz raíces maíz baúl ataúd poesía alegría melodía armonía energía compañía fantasía melancolía agonía sinfonía biografía geografía travesía osadía cortesía bahía policía valentía cobardía hipocresía filosofía teoría ironía sabiduría simpatía tenía venía decía podía quería sabía vivía sentía salía veía creía leía caía oía reía habría podría tendría vendría haría diría iría estaría'.split(' ').map(w=>[plain(w),w]));
+// Una palabra sin tilde que termina en «on» casi siempre es aguda escrita sin tilde (chabón, melocotón); lo grave en «-on» no existe salvo nombres propios.
+const graveOn=new Set(['jason','newton','aaron']);
+const guessOn=k=>/^[a-zñ]{2,}on$/.test(k)&&!graveOn.has(k);
+// Terminaciones que casi siempre llevan tilde en la í (brujerías, geografía). Otras en «-ia» son diptongo (historia, gracia): ahí no se puede saber sin la palabra.
+const guessIa=k=>/^[a-zñ]+(er|log|graf|fon|nom)ias?$/.test(k);
+export const restoreTilde=text=>text.replace(/[a-záéíóúüñ]+/gi,w=>{const k=w.toLowerCase();return tildeless.get(k)||(guessOn(k)?w.slice(0,-2)+(w.endsWith('ON')?'ÓN':'ón'):guessIa(k)?w.replace(/ia(s?)$/i,(m,z)=>'ía'+z):w);});
 
 // Mide cada verso y agrupa los finales que riman; solo informa, no corrige ni exige nada.
 export function detectVerses(text,readLine=scan,distincion=false){

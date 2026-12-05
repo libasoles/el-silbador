@@ -133,8 +133,12 @@ describe("admin stanza tools", () => {
     expect(lastWord).toHaveTextContent(/^cuna,$/);
     expect(verse.querySelectorAll(".verse-rhyme-tonic")).toHaveLength(1);
     expect(verse.querySelector(".verse-rhyme-tonic")).toHaveTextContent(/^cu$/);
-    expect(within(screen.getByRole("group", { name: "Renglón 1 de la letra" }))
-      .getByRole("img", { name: "Rima a, consonante" })).toBeInTheDocument();
+    const firstBadge = within(screen.getByRole("group", { name: "Renglón 1 de la letra" }))
+      .getByRole("img", { name: "Rima a, consonante" });
+    fireEvent.click(firstBadge);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Este verso deberá rimar con otros de tipo a");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
     expect(within(screen.getByRole("group", { name: "Renglón 2 de la letra" }))
       .getByRole("img", { name: "Rima b, consonante" })).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Renglón 7 de la letra" }))
