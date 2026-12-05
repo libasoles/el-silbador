@@ -343,18 +343,36 @@
   font: 0.75rem/1 var(--sans);
 }
 
-.verse-rhyme-anchor {
-  --rhyme-badge-size: 1.5rem;
-  --rhyme-badge-gap: 2rem;
-  position: relative;
-  margin-right: calc(var(--rhyme-badge-size) + var(--rhyme-badge-gap));
+@media screen {
+  .song:has(.verse-rhyme-badge) {
+    --rhyme-badge-size: 1.5rem;
+    --rhyme-badge-gap: 2rem;
+    --rhyme-column-space: calc(var(--rhyme-badge-size) + var(--rhyme-badge-gap));
+    display: grid;
+    grid-template-columns: fit-content(calc(100% - var(--rhyme-column-space))) 1fr;
+    column-gap: 0;
+  }
+
+  /* Only verses size the shared lyric column. Tabs, section labels and other blocks span both. */
+  .song:has(.verse-rhyme-badge) > .line:not(:has(> .syllable-row)) {
+    grid-column: 1 / -1;
+  }
+
+  .song:has(.verse-rhyme-badge) > .line:has(> .syllable-row) {
+    grid-column: 1;
+  }
+
+  /* The badge gets its vertical position from the last word, including after a wrap,
+     and its horizontal position from the shared width of the syllable rows. */
+  .verse-rhyme-anchor {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 .verse-rhyme-badge {
   position: absolute;
   left: calc(100% + var(--rhyme-badge-gap));
-  top: 50%;
-  transform: translateY(-50%);
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
@@ -642,10 +660,6 @@
      page margin stays 1.5cm. */
   .song {
     zoom: 0.85;
-  }
-
-  .verse-rhyme-anchor {
-    margin-right: 0;
   }
 
   /* Print dialogs may omit element backgrounds. Draw the syllable guides as borders instead,

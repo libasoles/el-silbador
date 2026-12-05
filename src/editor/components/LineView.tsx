@@ -438,7 +438,13 @@ function LyricLineView({
 
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    // The shared rhyme column can change the width available for lyrics without a window resize.
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (syllableRowRef.current) observer?.observe(syllableRowRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
     // chordsVisible is a dependency because it toggles `.line--chords-hidden`, which changes the
     // rendered width of word-boundary gaps (see App.css) — without it, showing/hiding the chords
     // track after text already exists leaves every annotation position stale.
