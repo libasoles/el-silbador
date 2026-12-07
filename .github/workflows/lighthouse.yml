@@ -37,3 +37,4 @@ jobs:
           # upload-artifact skips dot-directories unless told otherwise, and .lighthouseci is one.
           include-hidden-files: true
           if-no-files-found: ignore
+          retention-days: 4
