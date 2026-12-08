@@ -27,13 +27,3 @@ jobs:
       # Starts a temporary Supabase stack with a fixture song, builds the app and fails the job
       # when a page scores below the thresholds in lighthouserc.json.
       - run: npm run lighthouse
-
-      - name: Upload Lighthouse reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lighthouse-reports
-          path: .lighthouseci/
-          # upload-artifact skips dot-directories unless told otherwise, and .lighthouseci is one.
-          include-hidden-files: true
-          if-no-files-found: ignore
