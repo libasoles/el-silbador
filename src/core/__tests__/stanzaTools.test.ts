@@ -60,3 +60,12 @@ it("preserves chord order, edge slots and chord variants when the destination ha
   });
   expect(edited.chordVariants[endSlotId(to.id)]).toBe(2);
 });
+
+it("does not count lines without lyrics, nor section labels and repeat marks however they are written", () => {
+  const state = editorReducer(createInitialState(), {
+    type: "setLyricsText",
+    text: "(Estribillo)\nIntro: x2\n...\n-\n//\n​\n(bis)\nCanta la luna (Bis) x2",
+  });
+  const annotations = songVerseAnnotations(songStanzas(state.song), false);
+  expect([...annotations]).toEqual([[state.song.at(-1)!.id, { count: 5 }]]);
+});

@@ -4,6 +4,7 @@ import {
   getLineGaps,
   getLineUnits,
   isLineEdgeSlot,
+  isSubtitleLineText,
   isUnsungWord,
   startSlotId,
 } from "./model";
@@ -15,8 +16,18 @@ const readVerse = (text: string) => scan(restoreTilde(text));
 
 export type StanzaTrack = "chords" | "vocalNotes";
 
+/** A repeat mark however it is written: "(bis)", "Bis.", "x2", "(2x)". */
+const REPEAT_MARK = /^[^\p{L}\p{N}]*(bis|x\d+|\d+x)[^\p{L}\p{N}]*$/iu;
+
 function sungWords(line: Line) {
-  return line.words.filter((word) => !isUnsungWord(word));
+  return line.words.filter((word) => !isUnsungWord(word) && !REPEAT_MARK.test(wordText(word)));
+}
+
+/** Whether a line has lyrics to analyze: not only signs, nor a section label such as "(Estribillo)"
+ *  or "Intro:". */
+function isVerse(line: Line) {
+  const text = sungWords(line).map(wordText).join(" ").replace(/^\P{L}+|\P{L}+$/gu, "");
+  return text !== "" && !isSubtitleLineText(text);
 }
 
 function wordText(word: Line["words"][number]) {
@@ -27,7 +38,7 @@ export function songStanzas(song: Song): Line[][] {
   const stanzas: Line[][] = [];
   let stanza: Line[] = [];
   for (const line of song) {
-    if (sungWords(line).length > 0) {
+    if (isVerse(line)) {
       stanza.push(line);
     } else if (stanza.length > 0) {
       stanzas.push(stanza);
