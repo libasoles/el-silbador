@@ -45,7 +45,7 @@ import { ChordDragTutorialExample } from "./components/ChordDragTutorialExample"
 import { MelodyTutorialExample } from "./components/MelodyTutorialExample";
 import { SongPerformers } from "./components/SongPerformers";
 import { StanzaToolbar } from "./components/StanzaToolbar";
-import { planStanzaCopy, songStanzas, songVerseAnnotations, stanzaHasTrack, type StanzaTrack } from "../core/stanzaTools";
+import { planStanzaCopy, songStanzaInfos, songVerseAnnotations, stanzaHasTrack, stanzaIndexAtLine, type StanzaTrack } from "../core/stanzaTools";
 import { SongView } from "./components/SongView";
 import { partituraUrlOf } from "../core/partituraLink";
 import type { PartituraLinkDialog as PartituraLinkDialogComponent } from "./components/PartituraLinkDialog";
@@ -706,7 +706,10 @@ function App({
   const isAuthoring = isOwnSong && !(readOnly && songSlug);
   const canEditOnThisDevice = isAuthoring && !isMobile;
   const showStanzaTools = !isMobile && contentLoaded;
-  const stanzas = useMemo(() => showStanzaTools ? songStanzas(state.song) : [], [showStanzaTools, state.song]);
+  const [caretLineId, setCaretLineId] = useState<string>();
+  const stanzaInfos = useMemo(() => showStanzaTools ? songStanzaInfos(state.song) : [], [showStanzaTools, state.song]);
+  const stanzas = useMemo(() => stanzaInfos.map(({ lines }) => lines), [stanzaInfos]);
+  const sourceStanzaIndex = stanzaIndexAtLine(stanzaInfos, state.song, caretLineId);
   const verseAnnotations = useMemo(() => {
     if (!showSyllableCounts && !showRhymes) return;
     const annotations = songVerseAnnotations(stanzas, showRhymes);
@@ -717,9 +720,9 @@ function App({
   }, [showSyllableCounts, showRhymes, stanzas]);
 
   function copyStanzaTrack(track: StanzaTrack, targetIndex: number) {
-    const source = stanzas[0];
+    const source = stanzas[sourceStanzaIndex];
     const target = stanzas[targetIndex];
-    if (!showStanzaTools || !isAdmin || !canEditOnThisDevice || !source || !target || targetIndex < 1) return;
+    if (!showStanzaTools || !isAdmin || !canEditOnThisDevice || !source || !target || targetIndex === sourceStanzaIndex) return;
     const copy = planStanzaCopy(source, target, state, track);
     const omitted = copy.omitted === 1 ? "1 anotación quedó sin lugar." : `${copy.omitted} anotaciones quedaron sin lugar.`;
     if (copy.placements.length === 0) {
@@ -729,7 +732,7 @@ function App({
     actions.copyStanzaTrack(copy);
     showToast({
       variant: "success",
-      title: track === "chords" ? `Acordes copiados a la estrofa ${targetIndex + 1}` : `Melodía copiada a la estrofa ${targetIndex + 1}`,
+      title: track === "chords" ? `Acordes copiados a «${stanzaInfos[targetIndex]!.name}»` : `Melodía copiada a «${stanzaInfos[targetIndex]!.name}»`,
       description: `${copy.omitted ? omitted + " " : ""}Podés deshacer con Ctrl+Z o ⌘Z.`,
     });
   }
@@ -1463,9 +1466,10 @@ function App({
                 rhymes={showRhymes}
                 onToggleSyllables={toggleSyllableCounts}
                 onToggleRhymes={toggleRhymes}
-                stanzaCount={stanzas.length}
-                canCopyChords={stanzaHasTrack(stanzas[0] ?? [], state, "chords")}
-                canCopyMelody={stanzaHasTrack(stanzas[0] ?? [], state, "vocalNotes")}
+                stanzas={stanzaInfos}
+                sourceIndex={sourceStanzaIndex}
+                canCopyChords={stanzaHasTrack(stanzas[sourceStanzaIndex] ?? [], state, "chords")}
+                canCopyMelody={stanzaHasTrack(stanzas[sourceStanzaIndex] ?? [], state, "vocalNotes")}
                 canEdit={canEditOnThisDevice}
                 showCopy={isAdmin}
                 onCopy={copyStanzaTrack}
@@ -1478,6 +1482,7 @@ function App({
               <ReaderChordPositionsContext.Provider value={rememberedChordPositions}>
               <SongView
                 song={displayed.song}
+                onCaretLineChange={setCaretLineId}
                 verseAnnotations={verseAnnotations}
                 lyricsText={state.lyricsText}
                 bisGroups={state.bisGroups}

@@ -174,13 +174,13 @@ describe("admin stanza tools", () => {
   it("copies a selected stanza and undoes each track in a separate step", async () => {
     await renderSong(true, { detail });
     const destination = screen.getByRole("group", { name: "Renglón 4 de la letra" }).parentElement!;
-    fireEvent.click(await screen.findByRole("button", { name: "Copiar acordes de la primera estrofa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Estrofa 2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Copiar acordes de la estrofa actual" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Estrofa 2/ }));
     expect(within(destination).getByText("Am")).toBeInTheDocument();
     expect(within(destination).queryByText("G")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Copiar melodía de la primera estrofa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Estrofa 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copiar melodía de la estrofa actual" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Estrofa 3/ }));
     const third = screen.getByRole("group", { name: "Renglón 7 de la letra" }).parentElement!;
     expect(third.querySelector('[data-track="vocalNotes"]')).toHaveTextContent("do");
 
@@ -191,11 +191,18 @@ describe("admin stanza tools", () => {
     expect(within(destination).getByText("G")).toBeInTheDocument();
   });
 
+  it("lists the other stanzas with their first verse and copies from the one the caret is in", async () => {
+    await renderSong(true, { detail });
+    fireEvent.click(await screen.findByRole("button", { name: "Copiar acordes de la estrofa actual" }));
+    expect(screen.getByText("Copiar de «Estrofa 1» a…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Estrofa 2\s*Vuela a la cuna/ })).toBeInTheDocument();
+  });
+
   it("keeps analysis in desktop reading mode and disables the copy actions", async () => {
     await renderSong(true, { detail, readOnly: true });
     expect(await screen.findByRole("switch", { name: "Detectar rimas" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Copiar acordes de la primera estrofa" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Copiar melodía de la primera estrofa" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Copiar acordes de la estrofa actual" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Copiar melodía de la estrofa actual" })).toBeDisabled();
   });
 
   it.each([true, false])("keeps the toolbar unmounted on mobile (admin=%s)", async (admin) => {
@@ -207,6 +214,6 @@ describe("admin stanza tools", () => {
     await renderSong(false, { detail });
     expect(await screen.findByRole("switch", { name: "Contar sílabas métricas" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Detectar rimas" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Copiar .* de la primera estrofa/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Copiar .* de la estrofa actual/ })).toBeNull();
   });
 });

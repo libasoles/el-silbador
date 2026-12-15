@@ -304,9 +304,36 @@
   box-shadow: 0 0.3rem 1rem rgb(0 0 0 / 12%);
 }
 
-.stanza-toolbar__destinations p {
-  margin: 0.25rem 0.5rem;
+.stanza-toolbar__destinations {
+  width: 18rem;
+  max-width: calc(100vw - 2rem);
+}
+
+.stanza-toolbar__destinations .stanza-toolbar__title {
+  margin: 0.25rem 0.5rem 0.5rem;
+  color: var(--fg);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.stanza-toolbar__destinations button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.stanza-toolbar__name {
+  flex: none;
+}
+
+.stanza-toolbar__verse {
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stanza-toolbar__destinations button {

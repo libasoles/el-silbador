@@ -74,6 +74,8 @@ interface SongViewProps {
    *  page that merely embeds an editor (an article), focusing it would open a phone's keyboard
    *  on arrival. */
   autoFocus?: boolean;
+  /** The line the caret is on, each time it moves; stays at the last one when the document loses focus. */
+  onCaretLineChange?: (lineId: string) => void;
   onSetCellText: (trackId: TrackId, slotId: string, text: string) => void;
   onSetChordVariant: (slotId: string, index: number) => void;
   onToggleMerge: (lineId: string, aId: string, bId: string) => void;
@@ -622,6 +624,7 @@ export function SongView({
   songKey: savedKey = null,
   onChangeSongKey,
   autoFocus = false,
+  onCaretLineChange,
   onSetCellText,
   onSetChordVariant,
   onToggleMerge,
@@ -698,6 +701,11 @@ export function SongView({
     return () =>
       document.removeEventListener("selectionchange", handleSelectionChange);
   }, []);
+
+  useEffect(() => {
+    const id = caretLineIndex === null ? undefined : song[caretLineIndex]?.id;
+    if (id) onCaretLineChange?.(id);
+  }, [caretLineIndex, song, onCaretLineChange]);
 
   // A `TAB` typed on a line of its own becomes a tab block once its author leaves that line (Enter
   // included) or the document, so the word stays editable while it might still grow into "TABLA".

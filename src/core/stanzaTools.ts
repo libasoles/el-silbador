@@ -34,19 +34,75 @@ function wordText(word: Line["words"][number]) {
   return word.syllables.map((syllable) => syllable.text).join("").normalize("NFC");
 }
 
-export function songStanzas(song: Song): Line[][] {
-  const stanzas: Line[][] = [];
-  let stanza: Line[] = [];
-  for (const line of song) {
+export interface StanzaInfo {
+  lines: Line[];
+  /** Position among the stanzas, and in the song, of its first line. */
+  startIndex: number;
+  /** Where its section label sits, when it has one ("Estribillo"). */
+  labelIndex?: number;
+  /** "Estrofa", "Estribillo 2"…: the section label, or "Estrofa" when it has none; numbered when repeated. */
+  name: string;
+  /** Text of its first verse, without repeat marks. */
+  firstVerse: string;
+}
+
+function sectionName(label: string | undefined) {
+  const text = label?.replace(/^\P{L}+|\P{L}+$/gu, "").trim();
+  if (!text) return "Estrofa";
+  return text.charAt(0).toLocaleUpperCase("es") + text.slice(1).toLocaleLowerCase("es");
+}
+
+export function songStanzaInfos(song: Song): StanzaInfo[] {
+  const groups: Omit<StanzaInfo, "name">[] = [];
+  const names: string[] = [];
+  let lines: Line[] = [];
+  let label: { text?: string; index: number } | undefined;
+  let start = 0;
+  const flush = () => {
+    if (lines.length === 0) return;
+    groups.push({
+      lines, startIndex: start, labelIndex: label?.index,
+      firstVerse: sungWords(lines[0]!).map(wordText).join(" "),
+    });
+    names.push(sectionName(label?.text));
+    lines = [];
+    label = undefined;
+  };
+  song.forEach((line, index) => {
     if (isVerse(line)) {
-      stanza.push(line);
-    } else if (stanza.length > 0) {
-      stanzas.push(stanza);
-      stanza = [];
+      if (lines.length === 0) start = index;
+      lines.push(line);
+      return;
     }
-  }
-  if (stanza.length > 0) stanzas.push(stanza);
-  return stanzas;
+    flush();
+    if (line.subtitle !== undefined) label = { text: line.subtitle, index };
+  });
+  flush();
+  const totals = new Map<string, number>();
+  for (const name of names) totals.set(name, (totals.get(name) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return groups.map((group, index) => {
+    const base = names[index]!;
+    const number = (seen.get(base) ?? 0) + 1;
+    seen.set(base, number);
+    return { ...group, name: totals.get(base)! > 1 ? `${base} ${number}` : base };
+  });
+}
+
+/** The stanza the caret is in; on a section label or a blank line, the one that follows it, or the
+ *  last one before it. Without a caret, the first. */
+export function stanzaIndexAtLine(infos: StanzaInfo[], song: Song, lineId: string | undefined) {
+  const caret = song.findIndex((line) => line.id === lineId);
+  if (caret === -1 || infos.length === 0) return 0;
+  const inside = infos.findIndex(({ lines, startIndex }) => caret >= startIndex && caret < startIndex + lines.length);
+  if (inside !== -1) return inside;
+  const labelled = infos.findIndex(({ labelIndex }) => labelIndex === caret);
+  if (labelled !== -1) return labelled;
+  return Math.max(0, infos.findLastIndex(({ startIndex }) => startIndex < caret));
+}
+
+export function songStanzas(song: Song): Line[][] {
+  return songStanzaInfos(song).map(({ lines }) => lines);
 }
 
 export interface VerseRhyme {
