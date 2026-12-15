@@ -198,11 +198,15 @@ describe("admin stanza tools", () => {
     expect(screen.getByRole("button", { name: "Copiar melodía de la primera estrofa" })).toBeDisabled();
   });
 
-  it.each([{ admin: true, mobile: true }, { admin: false, mobile: false }])(
-    "keeps the toolbar unmounted with admin=$admin and mobile=$mobile",
-    async ({ admin, mobile }) => {
-      await renderSong(admin, { detail, mobile });
-      expect(screen.queryByRole("complementary", { name: "Herramientas de estrofas" })).toBeNull();
-    },
-  );
+  it.each([true, false])("keeps the toolbar unmounted on mobile (admin=%s)", async (admin) => {
+    await renderSong(admin, { detail, mobile: true });
+    expect(screen.queryByRole("complementary", { name: "Herramientas de estrofas" })).toBeNull();
+  });
+
+  it("gives non-admins the analysis switches on desktop but not the copy actions", async () => {
+    await renderSong(false, { detail });
+    expect(await screen.findByRole("switch", { name: "Contar sílabas métricas" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Detectar rimas" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Copiar .* de la primera estrofa/ })).toBeNull();
+  });
 });

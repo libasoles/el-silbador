@@ -13,6 +13,8 @@ interface StanzaToolbarProps {
   canCopyChords: boolean;
   canCopyMelody: boolean;
   canEdit: boolean;
+  /** Copy-stanza actions are admin-only; the analysis switches are public. */
+  showCopy: boolean;
   onCopy: (track: StanzaTrack, targetIndex: number) => void;
 }
 
@@ -66,7 +68,7 @@ function CopyTrack({ label, icon: Icon, unavailable, stanzaCount, onCopy }: {
 
 export function StanzaToolbar({
   syllables, rhymes, onToggleSyllables, onToggleRhymes, stanzaCount,
-  canCopyChords, canCopyMelody, canEdit, onCopy,
+  canCopyChords, canCopyMelody, canEdit, showCopy, onCopy,
 }: StanzaToolbarProps) {
   const unavailable = !canEdit ? "Disponible en modo edición"
     : stanzaCount < 2 ? "Se necesitan al menos dos estrofas" : undefined;
@@ -84,12 +86,14 @@ export function StanzaToolbar({
         checked={rhymes}
         onToggle={onToggleRhymes}
       />
+      {showCopy && <>
       <CopyTrack label="Copiar acordes de la primera estrofa" icon={Guitar} stanzaCount={stanzaCount}
         unavailable={unavailable ?? (canCopyChords ? undefined : "La primera estrofa no tiene acordes")}
         onCopy={(index) => onCopy("chords", index)} />
       <CopyTrack label="Copiar melodía de la primera estrofa" icon={Music} stanzaCount={stanzaCount}
         unavailable={unavailable ?? (canCopyMelody ? undefined : "La primera estrofa no tiene notas de melodía")}
         onCopy={(index) => onCopy("vocalNotes", index)} />
+      </>}
     </aside>
   );
 }

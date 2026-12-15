@@ -705,7 +705,7 @@ function App({
   // its `/editar` URL turns on the owner's authoring tools.
   const isAuthoring = isOwnSong && !(readOnly && songSlug);
   const canEditOnThisDevice = isAuthoring && !isMobile;
-  const showStanzaTools = isAdmin && !isMobile && contentLoaded;
+  const showStanzaTools = !isMobile && contentLoaded;
   const stanzas = useMemo(() => showStanzaTools ? songStanzas(state.song) : [], [showStanzaTools, state.song]);
   const verseAnnotations = useMemo(() => {
     if (!showSyllableCounts && !showRhymes) return;
@@ -719,7 +719,7 @@ function App({
   function copyStanzaTrack(track: StanzaTrack, targetIndex: number) {
     const source = stanzas[0];
     const target = stanzas[targetIndex];
-    if (!showStanzaTools || !canEditOnThisDevice || !source || !target || targetIndex < 1) return;
+    if (!showStanzaTools || !isAdmin || !canEditOnThisDevice || !source || !target || targetIndex < 1) return;
     const copy = planStanzaCopy(source, target, state, track);
     const omitted = copy.omitted === 1 ? "1 anotación quedó sin lugar." : `${copy.omitted} anotaciones quedaron sin lugar.`;
     if (copy.placements.length === 0) {
@@ -1467,6 +1467,7 @@ function App({
                 canCopyChords={stanzaHasTrack(stanzas[0] ?? [], state, "chords")}
                 canCopyMelody={stanzaHasTrack(stanzas[0] ?? [], state, "vocalNotes")}
                 canEdit={canEditOnThisDevice}
+                showCopy={isAdmin}
                 onCopy={copyStanzaTrack}
               />
             )}
