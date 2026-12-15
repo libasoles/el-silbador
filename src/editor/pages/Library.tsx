@@ -38,6 +38,7 @@ import {
 } from "../pendingAuthActionStorage";
 import { useToast } from "../toastContext";
 import {
+  groupByCategory,
   toLibrarySong,
   toPublicLibrarySong,
   type LibrarySong,
@@ -528,6 +529,7 @@ export function Library({
     () => searchSongs(publicLibrarySongs, query),
     [publicLibrarySongs, query],
   );
+  const publicGroups = useMemo(() => groupByCategory(publicSongs), [publicSongs]);
 
   const handleOpen = (song: LibrarySong) => {
     trackEvent("open_song", { song_id: song.id });
@@ -701,18 +703,34 @@ export function Library({
 
         {session && !favoritesFirst && favoritesSection}
 
-        <LibrarySection
-          title={session ? "Públicas" : undefined}
-          songs={publicSongs}
-          query={query}
-          emptyLabel="Todavía no hay canciones públicas para mostrar."
-          emptyIcon={<NeutralIllustrationIcon />}
-          favoriteIds={favoriteIds}
-          favoritePendingSongId={favoritePendingSongId ?? undefined}
-          loading={publicLibraryLoading}
-          onOpenSong={handleOpen}
-          onToggleFavorite={handleToggleFavorite}
-        />
+        {publicLibraryLoading || publicGroups.length === 0 ? (
+          <LibrarySection
+            title={session ? "Públicas" : undefined}
+            songs={publicSongs}
+            query={query}
+            emptyLabel="Todavía no hay canciones públicas para mostrar."
+            emptyIcon={<NeutralIllustrationIcon />}
+            loading={publicLibraryLoading}
+            favoriteIds={favoriteIds}
+            favoritePendingSongId={favoritePendingSongId ?? undefined}
+            onOpenSong={handleOpen}
+            onToggleFavorite={handleToggleFavorite}
+          />
+        ) : (
+          publicGroups.map((group) => (
+            <LibrarySection
+              key={group.category ?? ""}
+              title={group.category ?? "Otras"}
+              songs={group.songs}
+              query={query}
+              emptyLabel=""
+              favoriteIds={favoriteIds}
+              favoritePendingSongId={favoritePendingSongId ?? undefined}
+              onOpenSong={handleOpen}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          ))
+        )}
 
         <section className="library-section">
           <div className="library-section__head">

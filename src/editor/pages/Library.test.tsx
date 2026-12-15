@@ -22,13 +22,13 @@ vi.mock("../../data/songs", () => ({
 vi.mock("../../data/auth", () => ({ signOut: vi.fn() }));
 
 const PUBLIC_SONGS: LibrarySong[] = [
-  { id: "1", slug: "gracias-a-la-vida", title: "Gracias a la vida", author: "Violeta Parra", performers: ["Mercedes Sosa"], isPublic: true },
-  { id: "2", slug: "cancion-con-todos", title: "Canción con todos", author: "Armando Tejada Gómez", performers: [], isPublic: true },
-  { id: "3", slug: "zamba-para-violeta", title: "Zamba para Violeta", author: "Atahualpa Yupanqui", performers: ["Violeta Parra"], isPublic: true },
-  { id: "4", slug: "volver-a-los-17", title: "Volver a los 17", author: "Violeta Parra", performers: [], isPublic: true },
-  { id: "5", slug: "zamba-de-amor-en-vuelo", title: "Zamba de amor en vuelo", author: "Jorge Milikota", performers: ["Tamara Castro", "Soledad"], isPublic: true },
-  { id: "6", slug: "zamba-para-soledad", title: "Zamba para Soledad", author: "Anónimo", performers: ["Soledad"], isPublic: true },
-  { id: "7", slug: "mi-tierra", title: "Mi tierra", author: "Soledad Pastorutti", performers: ["Soledad"], isPublic: true },
+  { id: "1", slug: "gracias-a-la-vida", title: "Gracias a la vida", author: "Violeta Parra", performers: ["Mercedes Sosa"], isPublic: true, category: "Folklore" },
+  { id: "2", slug: "cancion-con-todos", title: "Canción con todos", author: "Armando Tejada Gómez", performers: [], isPublic: true, category: "Folklore" },
+  { id: "3", slug: "zamba-para-violeta", title: "Zamba para Violeta", author: "Atahualpa Yupanqui", performers: ["Violeta Parra"], isPublic: true, category: "Folklore" },
+  { id: "4", slug: "volver-a-los-17", title: "Volver a los 17", author: "Violeta Parra", performers: [], isPublic: true, category: "Folklore" },
+  { id: "5", slug: "zamba-de-amor-en-vuelo", title: "Zamba de amor en vuelo", author: "Jorge Milikota", performers: ["Tamara Castro", "Soledad"], isPublic: true, category: "Folklore" },
+  { id: "6", slug: "zamba-para-soledad", title: "Zamba para Soledad", author: "Anónimo", performers: ["Soledad"], isPublic: true, category: "Folklore" },
+  { id: "7", slug: "mi-tierra", title: "Mi tierra", author: "Soledad Pastorutti", performers: ["Soledad"], isPublic: true, category: "Folklore" },
 ];
 
 function renderLibrary(
@@ -287,6 +287,31 @@ function renderSignedInLibrary(
   );
 }
 
+describe("Library categories", () => {
+  it("shows one section per category found in the songs, the biggest first", async () => {
+    mockMatchMedia(false);
+    const pop = (id: string, title: string): LibrarySong => ({
+      id, slug: id, title, author: null, performers: [], isPublic: true, category: "Pop",
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthRequiredContext.Provider value={{ session: null, requireAuthentication: vi.fn() }}>
+          <ToastContext.Provider value={{ showToast: vi.fn(), showTutorial: vi.fn() }}>
+            <Library appVersion="0.0.0" initialPublicSongs={[pop("p1", "Balada uno"), ...PUBLIC_SONGS]} />
+          </ToastContext.Provider>
+        </AuthRequiredContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(titles.slice(0, 3)).toEqual(["Folklore", "Pop", "Estudio"]);
+    const popSection = screen.getByRole("heading", { name: "Pop" }).closest("section")!;
+    expect(within(popSection).getByText("Balada uno")).toBeInTheDocument();
+    expect(within(popSection).queryByText("Mi tierra")).not.toBeInTheDocument();
+  });
+});
+
 describe("Library own songs", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -324,7 +349,7 @@ describe("Library own songs", () => {
 
     await screen.findByText("Favorita");
     const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(titles.slice(0, 3)).toEqual(["Tuyas", "Públicas", "Estudio"]);
+    expect(titles.slice(0, 3)).toEqual(["Tuyas", "Folklore", "Estudio"]);
   });
 
   it("keeps the own songs first while there are no favorites", async () => {
@@ -334,7 +359,7 @@ describe("Library own songs", () => {
     await screen.findByText("Mi canción");
     await screen.findByText(/Todavía no marcaste ninguna canción/);
     const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(titles.slice(0, 3)).toEqual(["Tuyas", "Favoritas", "Públicas"]);
+    expect(titles.slice(0, 3)).toEqual(["Tuyas", "Favoritas", "Folklore"]);
   });
 
   it("hides the pencil on mobile, where editing is not allowed", async () => {

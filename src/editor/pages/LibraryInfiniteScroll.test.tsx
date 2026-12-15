@@ -24,6 +24,7 @@ const SONGS: LibrarySong[] = Array.from({ length: 45 }, (_, index) => ({
   author: index % 2 ? "Par" : "Impar",
   performers: [],
   isPublic: true,
+  category: "Folklore",
 }));
 
 /** Stands in for the browser: tests decide when the sentinel comes near the viewport. */
