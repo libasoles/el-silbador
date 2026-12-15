@@ -211,10 +211,11 @@ describe("admin stanza tools", () => {
     expect(screen.queryByRole("complementary", { name: "Herramientas de estrofas" })).toBeNull();
   });
 
-  it("gives non-admins the analysis switches on desktop but not the copy actions", async () => {
+  it("gives non-admins the analysis switches and the copy actions on desktop", async () => {
     await renderSong(false, { detail });
     expect(await screen.findByRole("switch", { name: "Contar sílabas métricas" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Detectar rimas" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Copiar .* de la estrofa actual/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copiar acordes de la estrofa actual" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Copiar melodía de la estrofa actual" })).toBeEnabled();
   });
 });

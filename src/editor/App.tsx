@@ -721,7 +721,7 @@ function App({
   function copyStanzaTrack(track: StanzaTrack, targetIndex: number) {
     const source = stanzas[sourceStanzaIndex];
     const target = stanzas[targetIndex];
-    if (!showStanzaTools || !isAdmin || !canEditOnThisDevice || !source || !target || targetIndex === sourceStanzaIndex) return;
+    if (!showStanzaTools || !canEditOnThisDevice || !source || !target || targetIndex === sourceStanzaIndex) return;
     const copy = planStanzaCopy(source, target, state, track);
     const omitted = copy.omitted === 1 ? "1 anotación quedó sin lugar." : `${copy.omitted} anotaciones quedaron sin lugar.`;
     if (copy.placements.length === 0) {
@@ -1471,7 +1471,6 @@ function App({
                 canCopyChords={stanzaHasTrack(stanzas[sourceStanzaIndex] ?? [], state, "chords")}
                 canCopyMelody={stanzaHasTrack(stanzas[sourceStanzaIndex] ?? [], state, "vocalNotes")}
                 canEdit={canEditOnThisDevice}
-                showCopy={isAdmin}
                 onCopy={copyStanzaTrack}
               />
             )}
