@@ -1,6 +1,7 @@
 import { nextId, reserveIds } from "../core/ids";
 import type { BisGroup, CellsByTrack, PitchDirection, Song, TabBlock } from "../core/types";
 import { getSupabaseClient, type SupabaseClient } from "./supabaseClient";
+import { DEFAULT_SONG_CATEGORY } from "./songCategories";
 import type {
   SaveSongInput,
   SavedSong,
@@ -283,7 +284,7 @@ export async function forkSong(songId: string): Promise<SongDetail> {
       content: source.content,
       // Only sticks when the caller is an admin; otherwise guard_song_category copies the source's
       // category itself (see supabase/migrations/0013_song_category.sql).
-      category: source.category,
+      category: source.category ?? DEFAULT_SONG_CATEGORY,
       forked_from: songId,
       is_public: false,
     })
@@ -315,7 +316,7 @@ export async function saveMusicXmlSong(input: {
     forked_from: source?.id ?? null,
     youtube_url: source?.youtubeUrl ?? null,
     song_key: source?.songKey ?? null,
-    category: source?.category ?? null,
+    category: source?.category ?? DEFAULT_SONG_CATEGORY,
   }, { onConflict: "id", ignoreDuplicates: true }).select("id, slug, updated_at").maybeSingle();
   if (error) throw error;
   if (data) return { id: data.id, slug: data.slug, updatedAt: data.updated_at };
@@ -389,6 +390,22 @@ export async function setSongKey(songId: string, songKey: string | null): Promis
   const { data, error } = await supabase
     .from("songs")
     .update({ song_key: songKey })
+    .eq("id", songId)
+    .select(SUMMARY_COLUMNS)
+    .single();
+  if (error) throw error;
+
+  return toSummary(data as unknown as SongRow);
+}
+
+/** Files a song under a category (`null` clears it). Only an admin's write sticks; see
+ *  supabase/migrations/0013_song_category.sql. */
+export async function setSongCategory(songId: string, category: string | null): Promise<SongSummary> {
+  const supabase = await getSupabaseClient();
+
+  const { data, error } = await supabase
+    .from("songs")
+    .update({ category })
     .eq("id", songId)
     .select(SUMMARY_COLUMNS)
     .single();

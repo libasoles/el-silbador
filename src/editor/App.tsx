@@ -30,7 +30,7 @@ import {
 import { profileQueryKeys, songQueryKeys } from "../data/queryKeys";
 import type { SongContent, SongDetail } from "../data/types";
 import { revalidateSongPages } from "./revalidateSongPages";
-import { saveSongKey, saveSongYoutubeUrl } from "./saveSongDetails";
+import { saveSongCategory, saveSongKey, saveSongYoutubeUrl } from "./saveSongDetails";
 import type { TransposeWidget as TransposeWidgetComponent } from "../transpose/TransposeWidget";
 import { chordLinesOf, transposeForReader } from "../transpose/transposeSong";
 import { trackEvent } from "./analytics";
@@ -42,6 +42,7 @@ import { parseMelodyNote } from "../core/reharmonization";
 import type { IconTooltipSide } from "./components/iconTooltipPlacement";
 import { ChordDragTutorialExample } from "./components/ChordDragTutorialExample";
 import { MelodyTutorialExample } from "./components/MelodyTutorialExample";
+import { SongCategorySelect } from "./components/SongCategorySelect";
 import { SongPerformers } from "./components/SongPerformers";
 import { StanzaToolbar } from "./components/StanzaToolbar";
 import { planStanzaCopy, songStanzaInfos, songVerseAnnotations, stanzaHasTrack, stanzaIndexAtLine, type StanzaTrack } from "../core/stanzaTools";
@@ -361,6 +362,10 @@ function App({
     () => initialSong?.songKey ?? null,
   );
   // The key an admin chose outside edit mode (kept in localStorage); undefined = no local choice.
+  // The song's category (admins pick it at the foot of the song); null = none yet.
+  const [songCategory, setSongCategoryState] = useState<string | null>(
+    () => initialSong?.category ?? null,
+  );
   const [localSongKey, setLocalSongKey] = useState<string | null | undefined>(undefined);
   const [songIsPublic, setSongIsPublic] = useState(
     () => initialSong?.isPublic ?? false,
@@ -564,6 +569,7 @@ function App({
       setSongIsPublic(cachedDetail.isPublic);
       setSongYoutubeUrlState(cachedDetail.youtubeUrl);
       setSongKeyState(cachedDetail.songKey ?? null);
+      setSongCategoryState(cachedDetail.category ?? null);
       setForkedFrom(cachedDetail.forkedFrom);
       if (!isSameSongAlreadyOpen(cachedDetail.id)) {
         // A restored draft only carries `content`, so the performers still come from the song.
@@ -587,6 +593,7 @@ function App({
         setSongIsPublic(detail.isPublic);
         setSongYoutubeUrlState(detail.youtubeUrl);
         setSongKeyState(detail.songKey ?? null);
+        setSongCategoryState(detail.category ?? null);
         setForkedFrom(detail.forkedFrom);
         // Only the first resolution (cache or network, whichever wins) may load content into the
         // editor — see the comment above.
@@ -1019,6 +1026,31 @@ function App({
         showToast({
           variant: "error",
           title: "No se pudo guardar la tonalidad",
+          description: "Volvé a intentarlo.",
+        });
+      });
+  };
+
+  const handleChangeSongCategory = (next: string) => {
+    const previous = songCategory;
+    setSongCategoryState(next);
+    // A song that isn't saved yet has no row to write to (it is filed as Folklore when created).
+    if (!songDbId) return;
+    saveSongCategory(songDbId, next)
+      .then((updated) => {
+        setSongCategoryState(updated.category ?? null);
+        // The library groups songs by category, so every cached list is now out of date.
+        queryClient.invalidateQueries({ queryKey: songQueryKeys.mineAll });
+        queryClient.invalidateQueries({ queryKey: songQueryKeys.public() });
+        queryClient.invalidateQueries({ queryKey: songQueryKeys.favoritesAll });
+        if (songSlug) queryClient.invalidateQueries({ queryKey: songQueryKeys.bySlug(songSlug) });
+      })
+      .catch((error: unknown) => {
+        console.error("No se pudo guardar la categoría.", error);
+        setSongCategoryState(previous);
+        showToast({
+          variant: "error",
+          title: "No se pudo guardar la categoría",
           description: "Volvé a intentarlo.",
         });
       });
@@ -1493,12 +1525,21 @@ function App({
                 showUnderline={state.showUnderline}
                 youtubeUrl={songYoutubeUrl}
                 footer={
-                  <SongPerformers
-                    performers={performers}
-                    viewerIsAdmin={isAdmin}
-                    viewerOwnsSong={isAuthoring}
-                    onChange={setPerformers}
-                  />
+                  <>
+                    <SongPerformers
+                      performers={performers}
+                      viewerIsAdmin={isAdmin}
+                      viewerOwnsSong={isAuthoring}
+                      onChange={setPerformers}
+                    />
+                    {songDbId && (
+                      <SongCategorySelect
+                        category={songCategory}
+                        viewerIsAdmin={isAdmin}
+                        onChange={handleChangeSongCategory}
+                      />
+                    )}
+                  </>
                 }
                 placeholder={SONG_PLACEHOLDER}
                 // The chords tool and reharmonization are exclusive: no typing chords while the

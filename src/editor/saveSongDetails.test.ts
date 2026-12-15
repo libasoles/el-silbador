@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { setSongKey, setSongYoutubeUrl } from "../data";
+import { setSongCategory, setSongKey, setSongYoutubeUrl } from "../data";
 import { revalidateSongPages } from "./revalidateSongPages";
-import { saveSongKey, saveSongYoutubeUrl } from "./saveSongDetails";
+import { saveSongCategory, saveSongKey, saveSongYoutubeUrl } from "./saveSongDetails";
 
-vi.mock("../data", () => ({ setSongKey: vi.fn(), setSongYoutubeUrl: vi.fn() }));
+vi.mock("../data", () => ({
+  setSongCategory: vi.fn(),
+  setSongKey: vi.fn(),
+  setSongYoutubeUrl: vi.fn(),
+}));
 vi.mock("./revalidateSongPages", () => ({ revalidateSongPages: vi.fn(async () => {}) }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -51,6 +55,21 @@ describe("saveSongYoutubeUrl", () => {
   it("does not purge anything when the write fails", async () => {
     vi.mocked(setSongYoutubeUrl).mockRejectedValue(new Error("rls"));
     await expect(saveSongYoutubeUrl("song-1", "x")).rejects.toThrow("rls");
+    expect(revalidateSongPages).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveSongCategory", () => {
+  it("writes the category, then purges the song's cached public pages", async () => {
+    vi.mocked(setSongCategory).mockResolvedValue({ category: "Pop" } as never);
+    await expect(saveSongCategory("song-1", "Pop")).resolves.toEqual({ category: "Pop" });
+    expect(setSongCategory).toHaveBeenCalledWith("song-1", "Pop");
+    expect(revalidateSongPages).toHaveBeenCalledWith({ songId: "song-1" });
+  });
+
+  it("does not purge anything when the write fails", async () => {
+    vi.mocked(setSongCategory).mockRejectedValue(new Error("rls"));
+    await expect(saveSongCategory("song-1", "Pop")).rejects.toThrow("rls");
     expect(revalidateSongPages).not.toHaveBeenCalled();
   });
 });
