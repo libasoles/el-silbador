@@ -1,5 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
-import { ArrowDown, Circle, Guitar, ListOrdered, Music, type LucideIcon } from "lucide-react";
+import { ArrowDown, Circle, Copy, Guitar, ListOrdered, Music, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { StanzaInfo, StanzaTrack } from "../../core/stanzaTools";
 import { IconButtonTooltip } from "./IconButtonTooltip";
@@ -56,12 +56,15 @@ function CopyTrack({ label, icon: Icon, unavailable, stanzas, sourceIndex, onCop
       <Popover.Portal>
         <Popover.Content className="stanza-toolbar__destinations" side="right" align="start" sideOffset={8}
           aria-label={label}>
-          <p className="stanza-toolbar__title">Copiar de «{stanzas[sourceIndex]?.name}» a…</p>
-          {stanzas.map((stanza, index) => index === sourceIndex ? null : (
+          <p className="stanza-toolbar__title">
+            <Copy size={20} aria-hidden="true" />
+            Copiar de «{stanzas[sourceIndex]?.name}» a…
+          </p>
+          {stanzas.map((stanza, index) => (
             <Popover.Close key={stanza.startIndex} asChild>
-              <button type="button" onClick={() => onCopy(index)}>
+              <button type="button" disabled={index === sourceIndex} onClick={() => onCopy(index)}>
                 <span className="stanza-toolbar__name">{stanza.name}</span>
-                <span className="stanza-toolbar__verse">{stanza.firstVerse}</span>
+                <span className="stanza-toolbar__verse">{stanza.firstVerse}…</span>
               </button>
             </Popover.Close>
           ))}

@@ -310,6 +310,9 @@
 }
 
 .stanza-toolbar__destinations .stanza-toolbar__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0.25rem 0.5rem 0.5rem;
   color: var(--fg);
   font-size: 1.1rem;
@@ -326,6 +329,16 @@
 
 .stanza-toolbar__name {
   flex: none;
+  font-weight: 700;
+}
+
+.stanza-toolbar__destinations button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stanza-toolbar__destinations button:disabled:hover {
+  color: inherit;
 }
 
 .stanza-toolbar__verse {

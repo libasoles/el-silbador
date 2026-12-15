@@ -195,7 +195,8 @@ describe("admin stanza tools", () => {
     await renderSong(true, { detail });
     fireEvent.click(await screen.findByRole("button", { name: "Copiar acordes de la estrofa actual" }));
     expect(screen.getByText("Copiar de «Estrofa 1» a…")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Estrofa 2\s*Vuela a la cuna/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Estrofa 2\s*Vuela a la cuna.*…$/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^Estrofa 1\s*Canta la luna/ })).toBeDisabled();
   });
 
   it("keeps analysis in desktop reading mode and disables the copy actions", async () => {
