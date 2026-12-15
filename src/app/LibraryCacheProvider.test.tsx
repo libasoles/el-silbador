@@ -19,7 +19,7 @@ vi.mock("../data/songs", () => ({
 }));
 vi.mock("../data/auth", () => ({ signOut: vi.fn() }));
 
-const mine = { id: "mine", slug: "propia", title: "Propia guardada", author: "Yo", performers: [], isPublic: false };
+const mine = { id: "mine", slug: "propia", title: "Propia guardada", author: "Yo", performers: [], isPublic: false, category: null };
 const favorite = { ...mine, id: "favorite", slug: "favorita", title: "Favorita guardada", isPublic: true };
 const publicSong = { ...mine, id: "public", slug: "publica", title: "Pública", isPublic: true };
 const sessionFor = (id: string) => ({ user: { id } }) as Session;

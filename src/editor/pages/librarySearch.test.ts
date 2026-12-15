@@ -8,7 +8,7 @@ function song(
   author: string | null = null,
   performers: string[] = [],
 ): LibrarySong {
-  return { id, slug: id, title, author, performers, isPublic: true };
+  return { id, slug: id, title, author, performers, isPublic: true, category: null };
 }
 
 function titles(songs: LibrarySong[]): string[] {

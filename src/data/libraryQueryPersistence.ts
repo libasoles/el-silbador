@@ -6,7 +6,7 @@ export const LIBRARY_CACHE_KEY = "el-silbador-library-cache";
 export const LIBRARY_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
 // Bump the schema version when the persisted LibrarySong shape changes.
-export const libraryCacheBuster = (userId: string) => `v1:${userId}`;
+export const libraryCacheBuster = (userId: string) => `v2:${userId}`;
 
 export function isPersonalLibraryQuery(query: Query, userId?: string) {
   const [scope, list, owner] = query.queryKey;
