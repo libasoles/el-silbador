@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IsRestoringProvider, useQueryClient, type Query } from "@tanstack/react-query";
-import {
-  persistQueryClientRestore,
-  persistQueryClientSubscribe,
-} from "@tanstack/react-query-persist-client";
+import { persistQueryClientSubscribe } from "@tanstack/react-query-persist-client";
 import type { Session } from "@supabase/supabase-js";
 import {
   createLibraryPersister,
   isPersonalLibraryQuery,
-  LIBRARY_CACHE_MAX_AGE,
   libraryCacheBuster,
+  restoreLibraryCacheSync,
 } from "../data/libraryQueryPersistence";
 
 interface LibraryCacheProviderProps {
@@ -19,16 +16,19 @@ interface LibraryCacheProviderProps {
   children: ReactNode;
 }
 
-/** Restore only after auth identifies the owner; keep queries paused until hydration finishes. */
+/**
+ * Restore only after auth identifies the owner, and keep queries paused until hydration finishes.
+ * The restore is synchronous and runs in a layout effect, so the state flip that ends "restoring"
+ * is applied before the browser paints: saved lists never flash as loading placeholders.
+ */
 export function LibraryCacheProvider({ session, children }: LibraryCacheProviderProps) {
   const queryClient = useQueryClient();
   const userId = session === undefined ? undefined : session?.user.id ?? null;
   const [restoredUser, setRestoredUser] = useState<string | null>();
   const previousUser = useRef<string | null | undefined>(undefined);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (userId === undefined) return;
-    let active = true;
     let unsubscribe: (() => void) | undefined;
     const { persister, deactivate } = createLibraryPersister();
 
@@ -44,33 +44,25 @@ export function LibraryCacheProvider({ session, children }: LibraryCacheProvider
     }
     previousUser.current = userId;
 
-    const options = {
-      queryClient,
-      persister,
-      maxAge: LIBRARY_CACHE_MAX_AGE,
-      buster: libraryCacheBuster(userId ?? ""),
-      dehydrateOptions: {
-        shouldDehydrateMutation: () => false,
-        shouldDehydrateQuery: (query: Query) =>
-          Boolean(userId) && isPersonalLibraryQuery(query, userId ?? "") &&
-          query.state.status === "success",
-      },
-    };
-
-    async function restore() {
-      try {
-        if (userId) await persistQueryClientRestore(options);
-      } catch {
-        // TanStack discards corrupt caches. Continue with a normal network load.
-      }
-      if (!active) return;
-      if (userId) unsubscribe = persistQueryClientSubscribe(options);
-      setRestoredUser(userId ?? null);
+    if (userId) {
+      const buster = libraryCacheBuster(userId);
+      restoreLibraryCacheSync(queryClient, buster);
+      unsubscribe = persistQueryClientSubscribe({
+        queryClient,
+        persister,
+        buster,
+        dehydrateOptions: {
+          shouldDehydrateMutation: () => false,
+          shouldDehydrateQuery: (query: Query) =>
+            isPersonalLibraryQuery(query, userId) && query.state.status === "success",
+        },
+      });
     }
-    void restore();
+    // Deliberate: a layout-effect update re-renders before paint, which is the whole point.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setRestoredUser(userId ?? null);
 
     return () => {
-      active = false;
       deactivate();
       unsubscribe?.();
     };
