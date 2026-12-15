@@ -206,11 +206,11 @@ describe("admin stanza tools", () => {
     expect(screen.queryByText(/Copiar acordes de/)).toBeNull();
   });
 
-  it("keeps analysis in desktop reading mode and disables the copy actions", async () => {
+  it("keeps analysis in desktop reading mode and hides the copy actions", async () => {
     await renderSong(true, { detail, readOnly: true });
     expect(await screen.findByRole("switch", { name: "Detectar rimas" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Copiar acordes de la estrofa actual" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Copiar melodía de la estrofa actual" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Copiar acordes de la estrofa actual" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copiar melodía de la estrofa actual" })).toBeNull();
   });
 
   it.each([true, false])("keeps the toolbar unmounted on mobile (admin=%s)", async (admin) => {

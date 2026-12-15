@@ -270,7 +270,11 @@
 }
 
 .stanza-toolbar__copy {
-  gap: 2px;
+  gap: 0;
+}
+
+.stanza-toolbar__copy svg + svg {
+  margin-left: -3px;
 }
 
 .stanza-toolbar__rhyme-icon {

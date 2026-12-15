@@ -79,8 +79,7 @@ export function StanzaToolbar({
   syllables, rhymes, onToggleSyllables, onToggleRhymes, stanzas, sourceIndex,
   canCopyChords, canCopyMelody, canEdit, onCopy,
 }: StanzaToolbarProps) {
-  const unavailable = !canEdit ? "Disponible en modo edición"
-    : stanzas.length < 2 ? "Se necesitan al menos dos estrofas" : undefined;
+  const unavailable = stanzas.length < 2 ? "Se necesitan al menos dos estrofas" : undefined;
   return (
     <aside className="stanza-toolbar" aria-label="Herramientas de estrofas">
       <AnalysisSwitch label="Contar sílabas métricas" icon={<ListOrdered size={22} />} checked={syllables} onToggle={onToggleSyllables} />
@@ -95,12 +94,16 @@ export function StanzaToolbar({
         checked={rhymes}
         onToggle={onToggleRhymes}
       />
-      <CopyTrack label="Copiar acordes de la estrofa actual" what="acordes" icon={Guitar} stanzas={stanzas} sourceIndex={sourceIndex}
-        unavailable={unavailable ?? (canCopyChords ? undefined : "Esta estrofa no tiene acordes")}
-        onCopy={(index) => onCopy("chords", index)} />
-      <CopyTrack label="Copiar melodía de la estrofa actual" what="melodía" icon={Music} stanzas={stanzas} sourceIndex={sourceIndex}
-        unavailable={unavailable ?? (canCopyMelody ? undefined : "Esta estrofa no tiene notas de melodía")}
-        onCopy={(index) => onCopy("vocalNotes", index)} />
+      {canEdit && (
+        <>
+          <CopyTrack label="Copiar acordes de la estrofa actual" what="acordes" icon={Guitar} stanzas={stanzas} sourceIndex={sourceIndex}
+            unavailable={unavailable ?? (canCopyChords ? undefined : "Esta estrofa no tiene acordes")}
+            onCopy={(index) => onCopy("chords", index)} />
+          <CopyTrack label="Copiar melodía de la estrofa actual" what="melodía" icon={Music} stanzas={stanzas} sourceIndex={sourceIndex}
+            unavailable={unavailable ?? (canCopyMelody ? undefined : "Esta estrofa no tiene notas de melodía")}
+            onCopy={(index) => onCopy("vocalNotes", index)} />
+        </>
+      )}
     </aside>
   );
 }
