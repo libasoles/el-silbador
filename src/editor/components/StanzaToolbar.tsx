@@ -34,8 +34,10 @@ function AnalysisSwitch({ label, icon, checked, onToggle }: {
   );
 }
 
-function CopyTrack({ label, icon: Icon, unavailable, stanzas, sourceIndex, onCopy }: {
+function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex, onCopy }: {
   label: string;
+  /** What gets copied, for the popup title. */
+  what: string;
   icon: LucideIcon;
   unavailable?: string;
   stanzas: StanzaInfo[];
@@ -57,7 +59,7 @@ function CopyTrack({ label, icon: Icon, unavailable, stanzas, sourceIndex, onCop
           aria-label={label}>
           <p className="stanza-toolbar__title">
             <Copy size={20} aria-hidden="true" />
-            Copiar de «{stanzas[sourceIndex]?.name}» a…
+            Copiar {what} de «{stanzas[sourceIndex]?.name}» a…
           </p>
           {stanzas.map((stanza, index) => (
             <Popover.Close key={stanza.startIndex} asChild>
@@ -93,10 +95,10 @@ export function StanzaToolbar({
         checked={rhymes}
         onToggle={onToggleRhymes}
       />
-      <CopyTrack label="Copiar acordes de la estrofa actual" icon={Guitar} stanzas={stanzas} sourceIndex={sourceIndex}
+      <CopyTrack label="Copiar acordes de la estrofa actual" what="acordes" icon={Guitar} stanzas={stanzas} sourceIndex={sourceIndex}
         unavailable={unavailable ?? (canCopyChords ? undefined : "Esta estrofa no tiene acordes")}
         onCopy={(index) => onCopy("chords", index)} />
-      <CopyTrack label="Copiar melodía de la estrofa actual" icon={Music} stanzas={stanzas} sourceIndex={sourceIndex}
+      <CopyTrack label="Copiar melodía de la estrofa actual" what="melodía" icon={Music} stanzas={stanzas} sourceIndex={sourceIndex}
         unavailable={unavailable ?? (canCopyMelody ? undefined : "Esta estrofa no tiene notas de melodía")}
         onCopy={(index) => onCopy("vocalNotes", index)} />
     </aside>

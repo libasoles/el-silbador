@@ -83,3 +83,43 @@ it("names stanzas by their section label, numbers repeated ones and finds the st
   expect(stanzaIndexAtLine(infos, song, song[3]!.id)).toBe(1);
   expect(stanzaIndexAtLine(infos, song, undefined)).toBe(0);
 });
+
+function melodyState(text: string) {
+  const state = editorReducer(createInitialState(), { type: "setLyricsText", text });
+  const slotsOf = (line: number) => flattenSyllables(state.song[line]!).map(({ id }) => beforeSlotId(id));
+  return { state, slotsOf };
+}
+
+it("copies the melody from a stanza that is not the first, such as a chorus, to the others", () => {
+  const { state, slotsOf } = melodyState("Canta la luna\n\nEstribillo\nAy qué camino\n\nVuela a la cuna");
+  const infos = songStanzaInfos(state.song);
+  expect(infos.map(({ name }) => name)).toEqual(["Estrofa 1", "Estribillo", "Estrofa 2"]);
+  const chorusLine = state.song.findIndex((line) => line.id === infos[1]!.lines[0]!.id);
+  const source = slotsOf(chorusLine);
+  state.cells.vocalNotes = { [source[0]!]: "re", [source[2]!]: "mi" };
+  state.pitchDirections = { [source[2]!]: "down" };
+
+  expect(stanzaIndexAtLine(infos, state.song, infos[1]!.lines[0]!.id)).toBe(1);
+  for (const targetIndex of [0, 2]) {
+    const target = infos[targetIndex]!.lines;
+    const copy = planStanzaCopy(infos[1]!.lines, target, state, "vocalNotes");
+    const edited = editorReducer(state, { type: "copyStanzaTrack", copy });
+    const targetSlots = flattenSyllables(target[0]!).map(({ id }) => beforeSlotId(id));
+    const written = targetSlots.filter((id) => edited.cells.vocalNotes![id]);
+    expect(written.map((id) => edited.cells.vocalNotes![id])).toEqual(["re", "mi"]);
+    expect(edited.pitchDirections[written[1]!]).toBe("down");
+    expect(edited.cells.vocalNotes![source[0]!]).toBe("re");
+  }
+});
+
+it("counts the notes that find no syllable in a shorter destination as omitted", () => {
+  const { state, slotsOf } = melodyState("Canta la luna llena\n\nSol");
+  const source = slotsOf(0);
+  state.cells.vocalNotes = { [source[0]!]: "do", [source[1]!]: "re", [source[2]!]: "mi", [source[3]!]: "fa" };
+  const [from, to] = songStanzas(state.song);
+  const copy = planStanzaCopy(from!, to!, state, "vocalNotes");
+  expect(copy.placements).toHaveLength(1);
+  expect(copy.omitted).toBe(3);
+  const edited = editorReducer(state, { type: "copyStanzaTrack", copy });
+  expect(Object.values(edited.cells.vocalNotes!)).toHaveLength(5);
+});

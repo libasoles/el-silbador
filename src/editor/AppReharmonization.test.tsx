@@ -194,9 +194,16 @@ describe("admin stanza tools", () => {
   it("lists the other stanzas with their first verse and copies from the one the caret is in", async () => {
     await renderSong(true, { detail });
     fireEvent.click(await screen.findByRole("button", { name: "Copiar acordes de la estrofa actual" }));
-    expect(screen.getByText("Copiar de «Estrofa 1» a…")).toBeInTheDocument();
+    expect(screen.getByText("Copiar acordes de «Estrofa 1» a…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Estrofa 2\s*Vuela a la cuna.*…$/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: /^Estrofa 1\s*Canta la luna/ })).toBeDisabled();
+  });
+
+  it("says in the popup title whether chords or the melody are being copied", async () => {
+    await renderSong(true, { detail });
+    fireEvent.click(await screen.findByRole("button", { name: "Copiar melodía de la estrofa actual" }));
+    expect(screen.getByText("Copiar melodía de «Estrofa 1» a…")).toBeInTheDocument();
+    expect(screen.queryByText(/Copiar acordes de/)).toBeNull();
   });
 
   it("keeps analysis in desktop reading mode and disables the copy actions", async () => {
