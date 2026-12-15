@@ -31,7 +31,7 @@ import {
 } from "../data";
 import { profileQueryKeys, songQueryKeys } from "../data/queryKeys";
 import type { SongContent, SongDetail } from "../data/types";
-import { revalidatePublicSongs } from "../app/actions";
+import { revalidateSongPages } from "./revalidateSongPages";
 import type { TransposeWidget as TransposeWidgetComponent } from "../transpose/TransposeWidget";
 import { chordLinesOf, transposeForReader } from "../transpose/transposeSong";
 import { trackEvent } from "./analytics";
@@ -825,6 +825,7 @@ function App({
     // browser — so its first save must be the explicit Save click, not the debounce.
     !songSlug,
     handleSongCreated,
+    songSlug,
   );
   // A new song stored locally until its author signs in (see PendingSongResumer).
   const isPendingNewSong = Boolean(pendingCreationId) && !songSlug;
@@ -947,7 +948,7 @@ function App({
       const updated = await setSongPublic(songDbId, !songIsPublic);
       setSongIsPublic(updated.isPublic);
       queryClient.invalidateQueries({ queryKey: songQueryKeys.public() });
-      await revalidatePublicSongs();
+      await revalidateSongPages({ songId: songDbId, visibilityChanged: true });
       // Going private can drop this song out of other users' favorites (RLS hides it from the
       // join in listFavorites), so refresh whichever favorites lists are cached too.
       queryClient.invalidateQueries({ queryKey: songQueryKeys.favoritesAll });

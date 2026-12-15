@@ -12,7 +12,7 @@ import { buildSong, getLineCellSlots } from "../core/model";
 
 const mocks = vi.hoisted(() => ({ admin: vi.fn() }));
 vi.mock("../data", () => ({ isCurrentUserAdmin: mocks.admin }));
-vi.mock("../app/actions", () => ({ revalidatePublicSongs: vi.fn() }));
+vi.mock("./revalidateSongPages", () => ({ revalidateSongPages: vi.fn(async () => {}) }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("./authRequiredContext", () => ({
   useAuthRequired: () => ({ session: { user: { id: "owner" } }, requireAuthentication: vi.fn() }),

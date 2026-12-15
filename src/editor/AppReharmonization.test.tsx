@@ -14,7 +14,7 @@ vi.mock("../data", () => ({
   listArtistNames: vi.fn().mockResolvedValue([]),
   setSongKey: vi.fn().mockResolvedValue({ songKey: null }),
 }));
-vi.mock("../app/actions", () => ({ revalidatePublicSongs: vi.fn() }));
+vi.mock("./revalidateSongPages", () => ({ revalidateSongPages: vi.fn(async () => {}) }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("./authRequiredContext", () => ({
   useAuthRequired: () => ({ session: { user: { id: "owner" } }, requireAuthentication: vi.fn() }),
