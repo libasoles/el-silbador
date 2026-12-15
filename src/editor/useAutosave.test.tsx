@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SongContent } from "../data/types";
 import { useAutosave } from "./useAutosave";
+import { revalidateSongPages } from "./revalidateSongPages";
 
 const data = vi.hoisted(() => ({
   saveSong: vi.fn(),
   setSongPerformers: vi.fn(),
 }));
 vi.mock("../data", () => data);
-vi.mock("../app/actions", () => ({ revalidatePublicSongs: vi.fn(async () => {}) }));
+vi.mock("./revalidateSongPages", () => ({ revalidateSongPages: vi.fn(async () => {}) }));
 
 function makeContent(title: string): SongContent {
   return {
@@ -30,6 +31,7 @@ interface HookProps {
   performers: string[];
   songId: string | undefined;
   isNewSong: boolean;
+  openedSlug?: string;
 }
 
 function renderAutosave(initial: HookProps) {
@@ -48,6 +50,7 @@ function renderAutosave(initial: HookProps) {
         true,
         props.isNewSong,
         () => {},
+        props.openedSlug,
       ),
     { initialProps: initial, wrapper },
   );
@@ -79,6 +82,43 @@ describe("useAutosave with performers", () => {
     vi.restoreAllMocks();
     data.saveSong.mockReset();
     data.setSongPerformers.mockReset();
+  });
+
+  it("asks the server to purge the song's pages with the slug it was opened with, then the last saved one", async () => {
+    const { rerender } = renderAutosave({
+      content: ZAMBA, performers: [], songId: "song-1", isNewSong: false, openedSlug: "titulo-viejo-a1b2c",
+    });
+
+    rerender({
+      content: makeContent("Zamba de amor"), performers: [], songId: "song-1", isNewSong: false,
+      openedSlug: "titulo-viejo-a1b2c",
+    });
+    await flush();
+    expect(revalidateSongPages).toHaveBeenLastCalledWith({
+      songId: "song-1", previousSlug: "titulo-viejo-a1b2c",
+    });
+
+    rerender({
+      content: makeContent("Zamba de amor 2"), performers: [], songId: "song-1", isNewSong: false,
+      openedSlug: "titulo-viejo-a1b2c",
+    });
+    await flush();
+    expect(revalidateSongPages).toHaveBeenLastCalledWith({
+      songId: "song-1", previousSlug: "zamba-de-amor-en-vuelo-a1b2c",
+    });
+  });
+
+  it("reports the save as done without waiting for the cache purge", async () => {
+    vi.mocked(revalidateSongPages).mockReturnValue(new Promise(() => {}));
+    const { rerender, result } = renderAutosave({
+      content: ZAMBA, performers: [], songId: "song-1", isNewSong: false,
+    });
+
+    rerender({ content: makeContent("Zamba de amor"), performers: [], songId: "song-1", isNewSong: false });
+    await flush();
+
+    expect(revalidateSongPages).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe("saved");
   });
 
   it("does not touch performers when only the song content changed", async () => {

@@ -4,7 +4,7 @@ import { saveSong, setSongPerformers } from "../data";
 import { artistQueryKeys, songQueryKeys } from "../data/queryKeys";
 import type { SongContent } from "../data/types";
 import { sameArtistNames } from "../core/artistNames";
-import { revalidatePublicSongs } from "../app/actions";
+import { revalidateSongPages } from "./revalidateSongPages";
 
 const DEBOUNCE_MS = 1000;
 
@@ -79,6 +79,8 @@ export function useAutosave(
   canPersist: boolean,
   isNewSong: boolean,
   onSlugResolved: (id: string, slug: string) => void,
+  /** The slug the song was opened with, so the first rename can tell the server which old URL to purge. */
+  openedSlug?: string,
 ): AutosaveHandle {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<SaveStatus>("idle");
@@ -104,6 +106,13 @@ export function useAutosave(
   // Route callbacks may be recreated by their parent. They are navigation side effects, not
   // document input, so a changed callback must not re-arm the content debounce.
   const onSlugResolvedRef = useRef(onSlugResolved);
+  // The slug the stored song had before the save in flight: a title edit regenerates it, and the
+  // old URL's cached page must go too.
+  const lastSlugRef = useRef(openedSlug);
+
+  useEffect(() => {
+    if (openedSlug !== undefined) lastSlugRef.current = openedSlug;
+  }, [openedSlug]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -204,7 +213,10 @@ export function useAutosave(
         queryClient.invalidateQueries({ queryKey: songQueryKeys.mineAll });
         queryClient.invalidateQueries({ queryKey: songQueryKeys.bySlug(saved.slug) });
         queryClient.invalidateQueries({ queryKey: songQueryKeys.public() });
-        await revalidatePublicSongs();
+        // Not awaited: the save is done, and the server only purges public pages (a private
+        // song's edit purges nothing). It never throws; see `revalidateSongPages`.
+        void revalidateSongPages({ songId: saved.id, previousSlug: lastSlugRef.current });
+        lastSlugRef.current = saved.slug;
         queryClient.invalidateQueries({ queryKey: songQueryKeys.favoritesAll });
         if (!mountedRef.current) return;
         completed = true;
