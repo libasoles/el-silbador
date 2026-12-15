@@ -57,7 +57,7 @@ CSS `display: none` alone does not enforce these rules — it hides the control 
 The local Supabase stack in this checkout is shared development data, not disposable test data.
 Use `npm run test:integration` for migration and RLS tests; it provisions and removes an isolated
 temporary stack. Never run `supabase db reset`, `supabase stop --no-backup`, Docker volume removal,
-or `supabase db push --linked` against the shared stack. Any remote Supabase command requires the
+or `supabase db push --remote` (formerly `--linked`) against the shared stack. Any remote Supabase command requires the
 user's explicit approval of the exact target project and operation.
 
 ## Versioning
