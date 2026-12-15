@@ -25,13 +25,12 @@ import {
   getSong,
   getSongBySlug,
   isCurrentUserAdmin,
-  setSongKey,
   setSongPublic,
-  setSongYoutubeUrl,
 } from "../data";
 import { profileQueryKeys, songQueryKeys } from "../data/queryKeys";
 import type { SongContent, SongDetail } from "../data/types";
 import { revalidateSongPages } from "./revalidateSongPages";
+import { saveSongKey, saveSongYoutubeUrl } from "./saveSongDetails";
 import type { TransposeWidget as TransposeWidgetComponent } from "../transpose/TransposeWidget";
 import { chordLinesOf, transposeForReader } from "../transpose/transposeSong";
 import { trackEvent } from "./analytics";
@@ -1012,7 +1011,7 @@ function App({
     setSongKeyState(next);
     // A song that isn't saved yet has no row to write to; the choice lasts for this session.
     if (!songDbId) return;
-    setSongKey(songDbId, next)
+    saveSongKey(songDbId, next)
       .then((updated) => setSongKeyState(updated.songKey ?? null))
       .catch((error: unknown) => {
         console.error("No se pudo guardar la tonalidad.", error);
@@ -1033,7 +1032,7 @@ function App({
       setPendingYoutubeUrl(url);
       return;
     }
-    const updated = await setSongYoutubeUrl(songDbId, url);
+    const updated = await saveSongYoutubeUrl(songDbId, url);
     setSongYoutubeUrlState(updated.youtubeUrl);
     showToast({
       variant: "success",
@@ -1050,7 +1049,7 @@ function App({
     if (!songDbId || pendingYoutubeUrl === undefined) return;
     const url = pendingYoutubeUrl;
     setPendingYoutubeUrl(undefined);
-    setSongYoutubeUrl(songDbId, url)
+    saveSongYoutubeUrl(songDbId, url)
       .then((updated) => setSongYoutubeUrlState(updated.youtubeUrl))
       .catch((error: unknown) => {
         console.error("No se pudo guardar el link de YouTube.", error);
