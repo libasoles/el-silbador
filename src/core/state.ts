@@ -73,6 +73,25 @@ function validBisGroups(lyricsText: string, groups: BisGroup[] = []): BisGroup[]
   );
 }
 
+/** Keeps each BIS group on the same lines when lines are added or removed around it: a group's
+ *  indexes after the edited region move by the change in line count. Indexes inside the edited
+ *  region stay as they were (an edit inside a group that does not change its line count). */
+function shiftBisGroups(
+  groups: BisGroup[],
+  prefix: number,
+  suffix: number,
+  previousLength: number,
+  candidateLength: number,
+): BisGroup[] {
+  const delta = candidateLength - previousLength;
+  if (delta === 0) return groups;
+  const shift = (index: number) => (index >= previousLength - suffix ? index + delta : index);
+  return groups.map(({ startLineIndex, endLineIndex }) => ({
+    startLineIndex: startLineIndex >= prefix ? shift(startLineIndex) : startLineIndex,
+    endLineIndex: shift(endLineIndex),
+  }));
+}
+
 function toggleBis(
   state: EditorState,
   startLineIndex: number,
@@ -446,7 +465,10 @@ function reconcileLyricsText(state: EditorState, text: string, options: Reconcil
     ...state,
     lyricsText: text,
     song,
-    bisGroups: validBisGroups(text, state.bisGroups),
+    bisGroups: validBisGroups(
+      text,
+      shiftBisGroups(state.bisGroups, prefix, suffix, previous.length, candidate.length),
+    ),
     cells,
     chordVariants,
     pitchDirections,

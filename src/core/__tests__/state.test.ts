@@ -55,6 +55,17 @@ describe("BIS groups", () => {
     expect(state.bisGroups).toEqual([]);
   });
 
+  it("keeps a multi-line BIS group on its lines when lines are added above it", () => {
+    let state = reduce(createInitialState(), { type: "setLyricsText", text: "uno\ndos\ntres" });
+    state = editorReducer(state, { type: "toggleBis", startLineIndex: 0, endLineIndex: 2, remove: false });
+
+    state = editorReducer(state, { type: "reconcileLyricsText", text: "nueva\nuno\ndos\ntres BIS" });
+    expect(state.bisGroups).toEqual([{ startLineIndex: 1, endLineIndex: 3 }]);
+
+    state = editorReducer(state, { type: "reconcileLyricsText", text: "otra\nnueva\nuno\ndos\ntres BIS" });
+    expect(state.bisGroups).toEqual([{ startLineIndex: 2, endLineIndex: 4 }]);
+  });
+
   it("uses the same shortcut to remove a single-line BIS", () => {
     let state = reduce(createInitialState(), { type: "setLyricsText", text: "una frase" });
     state = editorReducer(state, { type: "toggleBis", startLineIndex: 0, endLineIndex: 0, remove: false });
