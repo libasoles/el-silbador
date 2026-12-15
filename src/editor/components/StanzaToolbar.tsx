@@ -1,7 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { ArrowDown, Circle, Guitar, ListOrdered, Music, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { StanzaTrack } from "../../core/stanzaTools";
+import type { StanzaInfo, StanzaTrack } from "../../core/stanzaTools";
 import { IconButtonTooltip } from "./IconButtonTooltip";
 
 interface StanzaToolbarProps {
@@ -9,7 +9,8 @@ interface StanzaToolbarProps {
   rhymes: boolean;
   onToggleSyllables: () => void;
   onToggleRhymes: () => void;
-  stanzaCount: number;
+  stanzas: StanzaInfo[];
+  sourceIndex: number;
   canCopyChords: boolean;
   canCopyMelody: boolean;
   canEdit: boolean;
@@ -32,11 +33,12 @@ function AnalysisSwitch({ label, icon, checked, onToggle }: {
   );
 }
 
-function CopyTrack({ label, icon: Icon, unavailable, stanzaCount, onCopy }: {
+function CopyTrack({ label, icon: Icon, unavailable, stanzas, sourceIndex, onCopy }: {
   label: string;
   icon: LucideIcon;
   unavailable?: string;
-  stanzaCount: number;
+  stanzas: StanzaInfo[];
+  sourceIndex: number;
   onCopy: (targetIndex: number) => void;
 }) {
   return (
@@ -52,10 +54,13 @@ function CopyTrack({ label, icon: Icon, unavailable, stanzaCount, onCopy }: {
       <Popover.Portal>
         <Popover.Content className="stanza-toolbar__destinations" side="right" align="start" sideOffset={8}
           aria-label={label}>
-          <p>Copiar de la primera estrofa a…</p>
-          {Array.from({ length: Math.max(0, stanzaCount - 1) }, (_, index) => (
-            <Popover.Close key={index} asChild>
-              <button type="button" onClick={() => onCopy(index + 1)}>Estrofa {index + 2}</button>
+          <p className="stanza-toolbar__title">Copiar de «{stanzas[sourceIndex]?.name}» a…</p>
+          {stanzas.map((stanza, index) => index === sourceIndex ? null : (
+            <Popover.Close key={stanza.startIndex} asChild>
+              <button type="button" onClick={() => onCopy(index)}>
+                <span className="stanza-toolbar__name">{stanza.name}</span>
+                <span className="stanza-toolbar__verse">{stanza.firstVerse}</span>
+              </button>
             </Popover.Close>
           ))}
         </Popover.Content>
@@ -65,11 +70,11 @@ function CopyTrack({ label, icon: Icon, unavailable, stanzaCount, onCopy }: {
 }
 
 export function StanzaToolbar({
-  syllables, rhymes, onToggleSyllables, onToggleRhymes, stanzaCount,
+  syllables, rhymes, onToggleSyllables, onToggleRhymes, stanzas, sourceIndex,
   canCopyChords, canCopyMelody, canEdit, onCopy,
 }: StanzaToolbarProps) {
   const unavailable = !canEdit ? "Disponible en modo edición"
-    : stanzaCount < 2 ? "Se necesitan al menos dos estrofas" : undefined;
+    : stanzas.length < 2 ? "Se necesitan al menos dos estrofas" : undefined;
   return (
     <aside className="stanza-toolbar" aria-label="Herramientas de estrofas">
       <AnalysisSwitch label="Contar sílabas métricas" icon={<ListOrdered size={22} />} checked={syllables} onToggle={onToggleSyllables} />
@@ -84,11 +89,11 @@ export function StanzaToolbar({
         checked={rhymes}
         onToggle={onToggleRhymes}
       />
-      <CopyTrack label="Copiar acordes de la primera estrofa" icon={Guitar} stanzaCount={stanzaCount}
-        unavailable={unavailable ?? (canCopyChords ? undefined : "La primera estrofa no tiene acordes")}
+      <CopyTrack label="Copiar acordes de la estrofa actual" icon={Guitar} stanzas={stanzas} sourceIndex={sourceIndex}
+        unavailable={unavailable ?? (canCopyChords ? undefined : "Esta estrofa no tiene acordes")}
         onCopy={(index) => onCopy("chords", index)} />
-      <CopyTrack label="Copiar melodía de la primera estrofa" icon={Music} stanzaCount={stanzaCount}
-        unavailable={unavailable ?? (canCopyMelody ? undefined : "La primera estrofa no tiene notas de melodía")}
+      <CopyTrack label="Copiar melodía de la estrofa actual" icon={Music} stanzas={stanzas} sourceIndex={sourceIndex}
+        unavailable={unavailable ?? (canCopyMelody ? undefined : "Esta estrofa no tiene notas de melodía")}
         onCopy={(index) => onCopy("vocalNotes", index)} />
     </aside>
   );

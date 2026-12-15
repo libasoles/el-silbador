@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { beforeSlotId, endSlotId, flattenSyllables, startSlotId } from "../model";
 import { createInitialState, editorReducer } from "../state";
-import { planStanzaCopy, songStanzas, songVerseAnnotations } from "../stanzaTools";
+import { planStanzaCopy, songStanzaInfos, songStanzas, songVerseAnnotations, stanzaIndexAtLine } from "../stanzaTools";
 
 it("uses sinalefa and final stress while leaving section labels, free text and BIS out of the analysis", () => {
   const state = editorReducer(createInitialState(), {
@@ -68,4 +68,18 @@ it("does not count lines without lyrics, nor section labels and repeat marks how
   });
   const annotations = songVerseAnnotations(songStanzas(state.song), false);
   expect([...annotations]).toEqual([[state.song.at(-1)!.id, { count: 5 }]]);
+});
+
+it("names stanzas by their section label, numbers repeated ones and finds the stanza at a line", () => {
+  const { song } = editorReducer(createInitialState(), {
+    type: "setLyricsText",
+    text: "Canta la luna\nBrilla el sol\n\nEstribillo\nAy, qué camino\n\nVuela a la cuna\n\nEstribillo\nAy, qué lejos",
+  });
+  const infos = songStanzaInfos(song);
+  expect(infos.map(({ name }) => name)).toEqual(["Estrofa 1", "Estribillo 1", "Estrofa 2", "Estribillo 2"]);
+  expect(infos.map(({ firstVerse }) => firstVerse)).toEqual(["Canta la luna", "Ay, qué camino", "Vuela a la cuna", "Ay, qué lejos"]);
+  expect(stanzaIndexAtLine(infos, song, song[1]!.id)).toBe(0);
+  expect(stanzaIndexAtLine(infos, song, song[4]!.id)).toBe(1);
+  expect(stanzaIndexAtLine(infos, song, song[3]!.id)).toBe(1);
+  expect(stanzaIndexAtLine(infos, song, undefined)).toBe(0);
 });
