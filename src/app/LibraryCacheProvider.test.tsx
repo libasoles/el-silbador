@@ -54,6 +54,9 @@ function view(queryClient: QueryClient, session: Session | null | undefined) {
   </StrictMode>;
 }
 
+/** The loading placeholders are decorative (`aria-hidden`), so they are found by class. */
+const skeletons = () => document.querySelectorAll(".skeleton");
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -76,10 +79,24 @@ describe("persistent personal library", () => {
     ui.rerender(view(queryClient, sessionFor("me")));
     expect(await screen.findByText(mine.title)).toBeInTheDocument();
     expect(screen.getByText(favorite.title)).toBeInTheDocument();
-    expect(screen.queryByRole("status", { name: "Cargando canciones" })).not.toBeInTheDocument();
+    expect(skeletons()).toHaveLength(0);
     await waitFor(() => expect(queryClient.isFetching({ queryKey: songQueryKeys.mine("me") })).toBe(1));
     expect(screen.getByText(mine.title)).toBeInTheDocument();
     expect(listFavorites).toHaveBeenCalled();
+    ui.unmount();
+    queryClient.clear();
+  });
+
+  it("never commits a loading skeleton once auth resolves and a saved cache exists", async () => {
+    seed();
+    const queryClient = client();
+    const ui = render(view(queryClient, undefined));
+    // A synchronous rerender flushes layout effects but not promise callbacks: if the restore
+    // waited for one, the lists would still be placeholders here (and could be painted that way).
+    ui.rerender(view(queryClient, sessionFor("me")));
+    expect(screen.getByText(mine.title)).toBeInTheDocument();
+    expect(screen.getByText(favorite.title)).toBeInTheDocument();
+    expect(skeletons()).toHaveLength(0);
     ui.unmount();
     queryClient.clear();
   });
@@ -154,7 +171,7 @@ describe("persistent personal library", () => {
     }]));
     expect(await screen.findByText("Título actualizado")).toBeInTheDocument();
     expect(screen.getByText(favorite.title)).toBeInTheDocument();
-    expect(screen.queryByRole("status", { name: "Cargando canciones" })).not.toBeInTheDocument();
+    expect(skeletons()).toHaveLength(0);
     ui.unmount();
     queryClient.clear();
   });

@@ -1,4 +1,5 @@
-import type { Query } from "@tanstack/react-query";
+import { hydrate, type Query, type QueryClient } from "@tanstack/react-query";
+import type { PersistedClient } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 
 export const LIBRARY_CACHE_KEY = "el-silbador-library-cache";
@@ -14,6 +15,35 @@ export function isPersonalLibraryQuery(query: Query, userId?: string) {
     scope === "songs" && (list === "mine" || list === "favorites") &&
     typeof owner === "string" && (userId === undefined || owner === userId)
   );
+}
+
+/**
+ * Puts the saved lists into the query cache before the next paint. TanStack's own restore awaits
+ * its persister, so the lists would stay placeholders for at least one painted frame even though
+ * the data is already on disk; localStorage is synchronous, so there is nothing to wait for.
+ * Anything expired, from another schema, or unreadable is discarded and the lists load normally.
+ */
+export function restoreLibraryCacheSync(queryClient: QueryClient, buster: string): void {
+  try {
+    const raw = window.localStorage.getItem(LIBRARY_CACHE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as PersistedClient;
+    const usable =
+      Boolean(saved.timestamp) &&
+      Date.now() - saved.timestamp <= LIBRARY_CACHE_MAX_AGE &&
+      saved.buster === buster;
+    if (usable) {
+      hydrate(queryClient, saved.clientState);
+      return;
+    }
+  } catch (error) {
+    console.error("No se pudo leer el cache local de la biblioteca.", error);
+  }
+  try {
+    window.localStorage.removeItem(LIBRARY_CACHE_KEY);
+  } catch {
+    // Storage may be blocked.
+  }
 }
 
 export function createLibraryPersister() {
@@ -49,13 +79,7 @@ export function createLibraryPersister() {
     },
   });
   return {
-    persister: {
-      ...storagePersister,
-      restoreClient: async () => {
-        const saved = await storagePersister.restoreClient();
-        return active ? saved : undefined;
-      },
-    },
+    persister: storagePersister,
     deactivate: () => { active = false; },
   };
 }
