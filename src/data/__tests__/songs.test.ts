@@ -437,14 +437,14 @@ describe.skipIf(!hasEnv)("data-access module (integration)", () => {
       if (error) throw error;
     }
 
-    it("starts a new song without a category and lets an admin set it", async () => {
+    it("starts a new song as Folklore and lets an admin change it", async () => {
       await signInAs(adminUser);
       const song = await saveSong({ content: makeContent({ title: "Zamba para no morir" }) });
       createdSongIds.push(song.id);
-      expect((await getSong(song.id)).category).toBeNull();
-
-      await setCategory(song.id, "Folklore");
       expect((await getSong(song.id)).category).toBe("Folklore");
+
+      await setCategory(song.id, "Pop");
+      expect((await getSong(song.id)).category).toBe("Pop");
     });
 
     it("ignores a non-admin owner's attempt to set or change the category", async () => {
@@ -460,7 +460,7 @@ describe.skipIf(!hasEnv)("data-access module (integration)", () => {
         });
       if (error) throw error;
       createdSongIds.push(insertedId);
-      expect((await getSong(insertedId)).category).toBeNull();
+      expect((await getSong(insertedId)).category).toBe("Folklore");
 
       const song = await saveSong({ content: makeContent({ title: "Mía" }) });
       createdSongIds.push(song.id);

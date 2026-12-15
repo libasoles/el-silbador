@@ -1,0 +1,70 @@
+.song-category {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 40rem;
+  margin: 0.75rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+.song-category__label {
+  color: var(--muted);
+}
+
+/* Only a bottom border, like the performers' input above it. */
+.song-category__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 9rem;
+  padding: 0.3rem 0;
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.song-category__trigger:hover,
+.song-category__trigger:focus-visible,
+.song-category__trigger[data-state="open"] {
+  border-bottom-color: var(--border-strong);
+  outline: none;
+}
+
+.song-category__trigger[data-placeholder] {
+  color: var(--muted);
+}
+
+.song-category__menu {
+  z-index: 30;
+  overflow: hidden;
+  min-width: var(--radix-select-trigger-width);
+  padding: 0.25rem;
+  background: var(--bg);
+  border: 1px solid var(--fg);
+  border-radius: 0.4rem;
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.22);
+}
+
+.song-category__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.55rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--fg);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.song-category__item[data-highlighted] {
+  background: var(--soft);
+}

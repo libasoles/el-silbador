@@ -16,9 +16,11 @@ export {
   saveSong,
   setSongPerformers,
   setSongPublic,
+  setSongCategory,
   setSongKey,
   setSongYoutubeUrl,
   toggleFavorite,
 } from "./songs";
+export { DEFAULT_SONG_CATEGORY, SONG_CATEGORIES } from "./songCategories";
 export { listArtistNames } from "./artists";
 export { isCurrentUserAdmin, setUsername } from "./profiles";
