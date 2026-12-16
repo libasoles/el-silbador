@@ -10,7 +10,6 @@ interface MetricReading {
   words: MetricWord[];
   groups: { text: string; wi: number; si: number }[][];
   count: number;
-  adjustment: number;
   last?: MetricWord;
 }
 

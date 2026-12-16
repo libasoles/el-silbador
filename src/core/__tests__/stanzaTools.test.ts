@@ -3,7 +3,7 @@ import { beforeSlotId, endSlotId, flattenSyllables, mergeKey, startSlotId } from
 import { createInitialState, editorReducer } from "../state";
 import { planStanzaCopy, songStanzaInfos, songStanzas, songVerseAnnotations, stanzaIndexAtLine } from "../stanzaTools";
 
-it("uses sinalefa and final stress while leaving section labels, free text and BIS out of the analysis", () => {
+it("uses final stress but no automatic sinalefa, while leaving section labels, free text and BIS out of the analysis", () => {
   const state = editorReducer(createInitialState(), {
     type: "setLyricsText",
     text: "Estrofa\nVuela a la cuna BIS\n<-- indicación -->\nEstribillo\nBrilla la luna\nEl tambor",
@@ -11,11 +11,11 @@ it("uses sinalefa and final stress while leaving section labels, free text and B
   const stanzas = songStanzas(state.song);
   expect(stanzas.map((stanza) => stanza.length)).toEqual([1, 2]);
   expect([...songVerseAnnotations(stanzas, true).values()].map(({ count, rhyme }) => [count, rhyme?.letter])).toEqual([
-    [5, undefined], [5, undefined], [4, undefined],
+    [6, undefined], [5, undefined], [4, undefined],
   ]);
 });
 
-it("counts syllables joined by hand as one, without discounting twice a sinalefa already counted", () => {
+it("counts only the syllables joined by hand as one, never an automatic sinalefa", () => {
   const state = editorReducer(createInitialState(), {
     type: "setLyricsText",
     text: "yo presentía tu existencia\ny que nunca habías amado\nla casa mía",
@@ -28,11 +28,11 @@ it("counts syllables joined by hand as one, without discounting twice a sinalefa
   };
   const counts = (merges?: Set<string>) =>
     [...songVerseAnnotations(stanzas, false, merges).values()].map(({ count }) => count);
-  expect(counts()).toEqual([9, 9, 5]);
-  // "tu‿existencia" and "nunca‿habías" are already one syllable; "tí-a" and "bí-as" are not.
+  // Nothing joined: "tu existencia" and "nunca habías" stay apart too.
+  expect(counts()).toEqual([10, 10, 5]);
   expect(counts(new Set([join(0, "tí", "a"), join(0, "tu", "e"), join(1, "ca", "ha")]))).toEqual([8, 9, 5]);
   // Joining the ending "mí-a" drops a syllable and makes the verse aguda, which adds it back.
-  expect(counts(new Set([join(1, "bí", "as"), join(2, "mí", "a")]))).toEqual([9, 8, 5]);
+  expect(counts(new Set([join(1, "bí", "as"), join(2, "mí", "a")]))).toEqual([10, 9, 5]);
 });
 
 it("respects metric positions even when the editor shows both syllables of a sinalefa", () => {

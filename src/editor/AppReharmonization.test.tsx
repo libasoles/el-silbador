@@ -123,7 +123,7 @@ describe("admin stanza tools", () => {
     const rhymes = screen.getByRole("switch", { name: "Detectar rimas" });
     const verse = screen.getByRole("group", { name: "Renglón 6 de la letra" });
     fireEvent.click(syllables);
-    expect(within(verse).getByText("5")).toBeInTheDocument();
+    expect(within(verse).getByText("6")).toBeInTheDocument();
     fireEvent.click(rhymes);
     const badge = within(verse).getByRole("img", { name: "Rima a, consonante" });
     expect(badge).toHaveAttribute("data-rhyme-letter", "a");
