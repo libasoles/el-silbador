@@ -90,13 +90,13 @@ it("does not count lines without lyrics, nor section labels and repeat marks how
   expect([...annotations]).toEqual([[state.song.at(-1)!.id, { count: 5 }]]);
 });
 
-it("names stanzas by their section label, numbers repeated ones and finds the stanza at a line", () => {
+it("numbers every stanza, treating section labels as separators only, and finds the stanza at a line", () => {
   const { song } = editorReducer(createInitialState(), {
     type: "setLyricsText",
-    text: "Canta la luna\nBrilla el sol\n\nEstribillo\nAy, qué camino\n\nVuela a la cuna\n\nEstribillo\nAy, qué lejos",
+    text: "Canta la luna\nBrilla el sol\nInterludio\nAy, qué camino\n\nVuela a la cuna\n\nSegunda\nAy, qué lejos",
   });
   const infos = songStanzaInfos(song);
-  expect(infos.map(({ name }) => name)).toEqual(["Estrofa 1", "Estribillo 1", "Estrofa 2", "Estribillo 2"]);
+  expect(infos.map(({ name }) => name)).toEqual(["Estrofa 1", "Estrofa 2", "Estrofa 3", "Estrofa 4"]);
   expect(infos.map(({ firstVerse }) => firstVerse)).toEqual(["Canta la luna", "Ay, qué camino", "Vuela a la cuna", "Ay, qué lejos"]);
   expect(stanzaIndexAtLine(infos, song, song[1]!.id)).toBe(0);
   expect(stanzaIndexAtLine(infos, song, song[4]!.id)).toBe(1);
@@ -113,7 +113,7 @@ function melodyState(text: string) {
 it("copies the melody from a stanza that is not the first, such as a chorus, to the others", () => {
   const { state, slotsOf } = melodyState("Canta la luna\n\nEstribillo\nAy qué camino\n\nVuela a la cuna");
   const infos = songStanzaInfos(state.song);
-  expect(infos.map(({ name }) => name)).toEqual(["Estrofa 1", "Estribillo", "Estrofa 2"]);
+  expect(infos.map(({ name }) => name)).toEqual(["Estrofa 1", "Estrofa 2", "Estrofa 3"]);
   const chorusLine = state.song.findIndex((line) => line.id === infos[1]!.lines[0]!.id);
   const source = slotsOf(chorusLine);
   state.cells.vocalNotes = { [source[0]!]: "re", [source[2]!]: "mi" };
