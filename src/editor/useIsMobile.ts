@@ -23,6 +23,9 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
+/** Where the stanza toolbar sits in the header instead of the left gutter (see App.css). */
+const HEADER_TOOLBAR_QUERY = "(max-width: 62.5rem)";
+
 /**
  * Real mobile detection for gating business rules (editing, forking, deleting).
  * CSS media queries alone only hide elements visually — the underlying
@@ -37,4 +40,8 @@ export function useIsMobile(): boolean {
  *  drag and drop for a finger, so dragging needs its own handling there (see touchDrag.ts). */
 export function useCoarsePointer(): boolean {
   return useMediaQuery(COARSE_POINTER_QUERY);
+}
+
+export function useHeaderToolbar(): boolean {
+  return useMediaQuery(HEADER_TOOLBAR_QUERY);
 }
