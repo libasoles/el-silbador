@@ -75,33 +75,25 @@ export interface StanzaInfo {
   startIndex: number;
   /** Where its section label sits, when it has one ("Estribillo"). */
   labelIndex?: number;
-  /** "Estrofa", "Estribillo 2"…: the section label, or "Estrofa" when it has none; numbered when repeated. */
+  /** "Estrofa", or "Estrofa 2"… when there are several. Section labels only separate stanzas. */
   name: string;
   /** Text of its first verse, without repeat marks. */
   firstVerse: string;
 }
 
-function sectionName(label: string | undefined) {
-  const text = label?.replace(/^\P{L}+|\P{L}+$/gu, "").trim();
-  if (!text) return "Estrofa";
-  return text.charAt(0).toLocaleUpperCase("es") + text.slice(1).toLocaleLowerCase("es");
-}
-
 export function songStanzaInfos(song: Song): StanzaInfo[] {
   const groups: Omit<StanzaInfo, "name">[] = [];
-  const names: string[] = [];
   let lines: Line[] = [];
-  let label: { text?: string; index: number } | undefined;
+  let labelIndex: number | undefined;
   let start = 0;
   const flush = () => {
     if (lines.length === 0) return;
     groups.push({
-      lines, startIndex: start, labelIndex: label?.index,
+      lines, startIndex: start, labelIndex,
       firstVerse: sungWords(lines[0]!).map(wordText).join(" "),
     });
-    names.push(sectionName(label?.text));
     lines = [];
-    label = undefined;
+    labelIndex = undefined;
   };
   song.forEach((line, index) => {
     if (isVerse(line)) {
@@ -110,18 +102,10 @@ export function songStanzaInfos(song: Song): StanzaInfo[] {
       return;
     }
     flush();
-    if (line.subtitle !== undefined) label = { text: line.subtitle, index };
+    if (line.subtitle !== undefined) labelIndex = index;
   });
   flush();
-  const totals = new Map<string, number>();
-  for (const name of names) totals.set(name, (totals.get(name) ?? 0) + 1);
-  const seen = new Map<string, number>();
-  return groups.map((group, index) => {
-    const base = names[index]!;
-    const number = (seen.get(base) ?? 0) + 1;
-    seen.set(base, number);
-    return { ...group, name: totals.get(base)! > 1 ? `${base} ${number}` : base };
-  });
+  return groups.map((group, index) => ({ ...group, name: groups.length > 1 ? `Estrofa ${index + 1}` : "Estrofa" }));
 }
 
 /** The stanza the caret is in; on a section label or a blank line, the one that follows it, or the

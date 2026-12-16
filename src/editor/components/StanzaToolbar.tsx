@@ -38,7 +38,7 @@ function AnalysisSwitch({ label, icon, checked, onToggle }: {
 
 function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex, onCopy }: {
   label: string;
-  /** What gets copied, for the popup title. */
+  /** What gets copied: the popup title. */
   what: string;
   icon: LucideIcon;
   unavailable?: string;
@@ -63,7 +63,7 @@ function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex,
           aria-label={label}>
           <p className="stanza-toolbar__title">
             <Copy size={20} aria-hidden="true" />
-            Copiar {what} de «{stanzas[sourceIndex]?.name}» a…
+            Copiar {what}
           </p>
           {stanzas.map((stanza, index) => (
             <Popover.Close key={stanza.startIndex} asChild>
