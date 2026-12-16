@@ -4,10 +4,8 @@ import {
   getLineGaps,
   getLineUnits,
   isLineEdgeSlot,
-  mergeKey,
   isSubtitleLineText,
   isUnsungWord,
-  flattenSyllables,
   startSlotId,
 } from "./model";
 import type { EditorState, Line, Song } from "./types";
@@ -50,36 +48,25 @@ function syllableOffsets(words: Line["words"]) {
   return offsets;
 }
 
-/** Metric syllables of a verse, counting the ones joined by hand in the editor as one, on top of
- *  the sinalefas the reading already finds. */
-function joinedCount(line: Line, words: Line["words"], merges: ReadonlySet<string>) {
-  const reading = readVerse(words.map(wordText).join(" "));
-  const starts = reading.groups.slice(1).map(([first]) => {
-    const word = reading.words[first!.wi]!;
-    return word.index + word.syllables.slice(0, first!.si).join("").length;
-  });
+/** Syllables of a verse as the editor shows them: only the ones joined by hand count as one, with
+ *  no automatic sinalefa. The stress of the last word still applies (aguda +1, esdrújula -1). */
+function editorCount(line: Line, words: Line["words"], merges: ReadonlySet<string>) {
   const offsets = syllableOffsets(words);
-  const flat = flattenSyllables(line);
-  const joined = new Set<number>();
-  for (let index = 1; index < flat.length; index++) {
-    const { id, text } = flat[index]!;
-    const offset = offsets.get(id);
-    if (offset === undefined || !offsets.has(flat[index - 1]!.id)) continue;
-    if (!merges.has(mergeKey(flat[index - 1]!.id, id))) continue;
-    // Past any opening sign, such as "(y".
-    const start = offset + Math.max(0, text.normalize("NFC").search(/\p{L}/u));
-    if (starts.includes(start)) joined.add(start);
-  }
-
-  // A join after the last stress changes the ending: "mí-a" sung as one syllable counts as aguda.
-  const last = reading.last;
-  let adjustment = reading.adjustment;
-  if (last && !last.special) {
+  const texts = new Map(words.flatMap((word) => word.syllables.map(({ id, text }) => [id, text.normalize("NFC")])));
+  // Where the letters of each unit begin, past any opening sign such as "(y".
+  const starts = getLineUnits(line, merges).flatMap(({ syllableIds }) => {
+    const id = syllableIds.find((id) => /\p{L}/u.test(texts.get(id) ?? ""));
+    return id === undefined ? [] : [offsets.get(id)! + texts.get(id)!.search(/\p{L}/u)];
+  });
+  const { last } = readVerse(words.map(wordText).join(" "));
+  if (!last) return 0;
+  let adjustment = 0;
+  if (!last.special) {
     const stressStart = last.index + last.syllables.slice(0, last.stress).join("").length;
-    const after = starts.filter((start) => start > stressStart && !joined.has(start)).length;
+    const after = starts.filter((start) => start > stressStart).length;
     adjustment = after === 0 ? 1 : after === 1 ? 0 : -1;
   }
-  return reading.words.length ? reading.groups.length - joined.size + adjustment : 0;
+  return starts.length + adjustment;
 }
 
 export interface StanzaInfo {
@@ -187,7 +174,7 @@ function stanzaVerseAnnotations(stanza: Line[], showRhymes: boolean, merges: Rea
   const seen = new Set<string>();
   return verses.map<[string, VerseAnnotation]>(({ id, line, words }, index) => {
     const { letter, kind, rhymeTonic } = readings[index]!;
-    const count = joinedCount(line, words, merges);
+    const count = editorCount(line, words, merges);
     if (!showRhymes || !kind || !rhymeTonic) return [id, { count }];
 
     const syllables: VerseRhyme["syllables"] = new Map();
