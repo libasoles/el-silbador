@@ -4,8 +4,10 @@ import {
   getLineGaps,
   getLineUnits,
   isLineEdgeSlot,
+  mergeKey,
   isSubtitleLineText,
   isUnsungWord,
+  flattenSyllables,
   startSlotId,
 } from "./model";
 import type { EditorState, Line, Song } from "./types";
@@ -32,6 +34,52 @@ function isVerse(line: Line) {
 
 function wordText(word: Line["words"][number]) {
   return word.syllables.map((syllable) => syllable.text).join("").normalize("NFC");
+}
+
+/** Where each syllable starts in the words joined by single spaces, the text a verse is read from. */
+function syllableOffsets(words: Line["words"]) {
+  const offsets = new Map<string, number>();
+  let offset = 0;
+  for (const word of words) {
+    for (const syllable of word.syllables) {
+      offsets.set(syllable.id, offset);
+      offset += syllable.text.normalize("NFC").length;
+    }
+    offset++;
+  }
+  return offsets;
+}
+
+/** Metric syllables of a verse, counting the ones joined by hand in the editor as one, on top of
+ *  the sinalefas the reading already finds. */
+function joinedCount(line: Line, words: Line["words"], merges: ReadonlySet<string>) {
+  const reading = readVerse(words.map(wordText).join(" "));
+  const starts = reading.groups.slice(1).map(([first]) => {
+    const word = reading.words[first!.wi]!;
+    return word.index + word.syllables.slice(0, first!.si).join("").length;
+  });
+  const offsets = syllableOffsets(words);
+  const flat = flattenSyllables(line);
+  const joined = new Set<number>();
+  for (let index = 1; index < flat.length; index++) {
+    const { id, text } = flat[index]!;
+    const offset = offsets.get(id);
+    if (offset === undefined || !offsets.has(flat[index - 1]!.id)) continue;
+    if (!merges.has(mergeKey(flat[index - 1]!.id, id))) continue;
+    // Past any opening sign, such as "(y".
+    const start = offset + Math.max(0, text.normalize("NFC").search(/\p{L}/u));
+    if (starts.includes(start)) joined.add(start);
+  }
+
+  // A join after the last stress changes the ending: "mí-a" sung as one syllable counts as aguda.
+  const last = reading.last;
+  let adjustment = reading.adjustment;
+  if (last && !last.special) {
+    const stressStart = last.index + last.syllables.slice(0, last.stress).join("").length;
+    const after = starts.filter((start) => start > stressStart && !joined.has(start)).length;
+    adjustment = after === 0 ? 1 : after === 1 ? 0 : -1;
+  }
+  return reading.words.length ? reading.groups.length - joined.size + adjustment : 0;
 }
 
 export interface StanzaInfo {
@@ -129,16 +177,17 @@ function originalColumn(text: string, column: number) {
   return text.length;
 }
 
-export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean) {
-  return new Map(stanzas.flatMap((stanza) => stanzaVerseAnnotations(stanza, showRhymes)));
+export function songVerseAnnotations(stanzas: Line[][], showRhymes: boolean, merges: ReadonlySet<string> = new Set()) {
+  return new Map(stanzas.flatMap((stanza) => stanzaVerseAnnotations(stanza, showRhymes, merges)));
 }
 
-function stanzaVerseAnnotations(stanza: Line[], showRhymes: boolean) {
-  const verses = stanza.map((line) => ({ id: line.id, words: sungWords(line) }));
+function stanzaVerseAnnotations(stanza: Line[], showRhymes: boolean, merges: ReadonlySet<string>) {
+  const verses = stanza.map((line) => ({ id: line.id, line, words: sungWords(line) }));
   const readings = detectVerses(verses.map(({ words }) => words.map(wordText).join(" ")).join("\n"), readVerse);
   const seen = new Set<string>();
-  return verses.map<[string, VerseAnnotation]>(({ id, words }, index) => {
-    const { count, letter, kind, rhymeTonic } = readings[index]!;
+  return verses.map<[string, VerseAnnotation]>(({ id, line, words }, index) => {
+    const { letter, kind, rhymeTonic } = readings[index]!;
+    const count = joinedCount(line, words, merges);
     if (!showRhymes || !kind || !rhymeTonic) return [id, { count }];
 
     const syllables: VerseRhyme["syllables"] = new Map();
@@ -174,15 +223,7 @@ function verseSlots(line: Line, { merges, cells }: StanzaState, track: StanzaTra
     const word = reading.words[first!.wi]!;
     return word.index + word.syllables.slice(0, first!.si).join("").length;
   });
-  const positions = new Map<string, number>();
-  let offset = 0;
-  for (const word of words) {
-    for (const syllable of word.syllables) {
-      positions.set(syllable.id, offset);
-      offset += syllable.text.normalize("NFC").length;
-    }
-    offset++;
-  }
+  const positions = syllableOffsets(words);
 
   const unitStarts = new Map(getLineUnits(line, merges).map((unit) => [unit.slotId, unit.syllableIds[0]!]));
   const gaps = new Map(getLineGaps(line, merges).map((gap) => [gap.slotId, gap.afterSyllableId]));

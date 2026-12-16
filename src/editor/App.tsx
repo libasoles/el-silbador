@@ -718,12 +718,12 @@ function App({
   const sourceStanzaIndex = stanzaIndexAtLine(stanzaInfos, state.song, caretLineId);
   const verseAnnotations = useMemo(() => {
     if (!showSyllableCounts && !showRhymes) return;
-    const annotations = songVerseAnnotations(stanzas, showRhymes);
+    const annotations = songVerseAnnotations(stanzas, showRhymes, state.merges);
     if (!showSyllableCounts) {
       for (const annotation of annotations.values()) annotation.count = undefined;
     }
     return annotations;
-  }, [showSyllableCounts, showRhymes, stanzas]);
+  }, [showSyllableCounts, showRhymes, stanzas, state.merges]);
 
   function copyStanzaTrack(track: StanzaTrack, targetIndex: number) {
     const source = stanzas[sourceStanzaIndex];
