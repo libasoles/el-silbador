@@ -255,17 +255,30 @@
   z-index: 5;
 }
 
+/* Room for the syllable counts, which hang to the left of each verse. */
 .app--stanza-tools {
   padding-left: 5.25rem;
 }
 
+/* Where .app no longer gets the page shell's tall top clearance (above 60rem), a long title would
+   run under the header toolbar. */
+@media screen and (min-width: 60.0625rem) {
+  .app--stanza-tools {
+    padding-top: 4rem;
+  }
+}
+
+/* In the header: centered on the viewport and on the logo's own horizontal axis. It stays fixed
+   while the song scrolls underneath, hence the opaque background. */
 .stanza-toolbar {
   position: fixed;
-  top: 9rem;
-  left: calc(var(--app-mark-left) + (var(--app-mark-size) - 2.4rem) / 2);
+  top: calc(1rem + (var(--app-mark-size) - 2.4rem) / 2);
+  left: 50%;
+  translate: -50%;
   display: flex;
-  flex-direction: column;
   gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--bg);
   z-index: 5;
 }
 

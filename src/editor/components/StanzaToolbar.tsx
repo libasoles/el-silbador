@@ -25,7 +25,7 @@ function AnalysisSwitch({ label, icon, checked, onToggle }: {
   onToggle: () => void;
 }) {
   return (
-    <IconButtonTooltip tooltip={label} side="right">
+    <IconButtonTooltip tooltip={label} side="bottom">
       <button type="button" className="track-toolbar__toggle stanza-toolbar__switch"
         role="switch" aria-label={label} aria-checked={checked} onClick={onToggle}>
         {icon}
@@ -46,7 +46,7 @@ function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex,
 }) {
   return (
     <Popover.Root>
-      <IconButtonTooltip tooltip={unavailable ?? label} side="right">
+      <IconButtonTooltip tooltip={unavailable ?? label} side="bottom">
         <Popover.Trigger asChild>
           <button type="button" className="action-toolbar__button stanza-toolbar__copy" disabled={Boolean(unavailable)} aria-label={label}>
             <Icon size={20} />
@@ -55,7 +55,7 @@ function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex,
         </Popover.Trigger>
       </IconButtonTooltip>
       <Popover.Portal>
-        <Popover.Content className="stanza-toolbar__destinations" side="right" align="start" sideOffset={8}
+        <Popover.Content className="stanza-toolbar__destinations" side="bottom" align="center" sideOffset={8}
           aria-label={label}>
           <p className="stanza-toolbar__title">
             <Copy size={20} aria-hidden="true" />
