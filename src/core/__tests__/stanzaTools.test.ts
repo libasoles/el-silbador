@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { beforeSlotId, endSlotId, flattenSyllables, startSlotId } from "../model";
+import { beforeSlotId, endSlotId, flattenSyllables, mergeKey, startSlotId } from "../model";
 import { createInitialState, editorReducer } from "../state";
 import { planStanzaCopy, songStanzaInfos, songStanzas, songVerseAnnotations, stanzaIndexAtLine } from "../stanzaTools";
 
@@ -13,6 +13,26 @@ it("uses sinalefa and final stress while leaving section labels, free text and B
   expect([...songVerseAnnotations(stanzas, true).values()].map(({ count, rhyme }) => [count, rhyme?.letter])).toEqual([
     [5, undefined], [5, undefined], [4, undefined],
   ]);
+});
+
+it("counts syllables joined by hand as one, without discounting twice a sinalefa already counted", () => {
+  const state = editorReducer(createInitialState(), {
+    type: "setLyricsText",
+    text: "yo presentía tu existencia\ny que nunca habías amado\nla casa mía",
+  });
+  const stanzas = songStanzas(state.song);
+  const join = (line: number, first: string, second: string) => {
+    const syllables = flattenSyllables(state.song[line]!);
+    const index = syllables.findIndex(({ text }, i) => text === first && syllables[i + 1]?.text === second);
+    return mergeKey(syllables[index]!.id, syllables[index + 1]!.id);
+  };
+  const counts = (merges?: Set<string>) =>
+    [...songVerseAnnotations(stanzas, false, merges).values()].map(({ count }) => count);
+  expect(counts()).toEqual([9, 9, 5]);
+  // "tu‿existencia" and "nunca‿habías" are already one syllable; "tí-a" and "bí-as" are not.
+  expect(counts(new Set([join(0, "tí", "a"), join(0, "tu", "e"), join(1, "ca", "ha")]))).toEqual([8, 9, 5]);
+  // Joining the ending "mí-a" drops a syllable and makes the verse aguda, which adds it back.
+  expect(counts(new Set([join(1, "bí", "as"), join(2, "mí", "a")]))).toEqual([9, 8, 5]);
 });
 
 it("respects metric positions even when the editor shows both syllables of a sinalefa", () => {
