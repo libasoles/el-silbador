@@ -260,26 +260,37 @@
   padding-left: 5.25rem;
 }
 
-/* Where .app no longer gets the page shell's tall top clearance (above 60rem), a long title would
-   run under the header toolbar. */
-@media screen and (min-width: 60.0625rem) {
-  .app--stanza-tools {
-    padding-top: 4rem;
+.stanza-toolbar {
+  position: fixed;
+  top: 9rem;
+  left: calc(var(--app-mark-left) + (var(--app-mark-size) - 2.4rem) / 2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 5;
+}
+
+/* Up to 62.5rem (tablets) the left gutter is too narrow for both the toolbar and the syllable
+   counts, so the toolbar moves to the header: centered on the viewport and on the logo's own
+   horizontal axis. It stays fixed while the song scrolls underneath, hence the opaque background.
+   Same query as StanzaToolbar.tsx's. */
+@media screen and (max-width: 62.5rem) {
+  .stanza-toolbar {
+    top: calc(1rem + (var(--app-mark-size) - 2.4rem) / 2);
+    left: 50%;
+    translate: -50%;
+    flex-direction: row;
+    border-radius: 999px;
+    background: var(--bg);
   }
 }
 
-/* In the header: centered on the viewport and on the logo's own horizontal axis. It stays fixed
-   while the song scrolls underneath, hence the opaque background. */
-.stanza-toolbar {
-  position: fixed;
-  top: calc(1rem + (var(--app-mark-size) - 2.4rem) / 2);
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  gap: 0.5rem;
-  border-radius: 999px;
-  background: var(--bg);
-  z-index: 5;
+/* Above 60rem .app no longer gets the page shell's tall top clearance, so a long title would run
+   under the header toolbar. */
+@media screen and (min-width: 60.0625rem) and (max-width: 62.5rem) {
+  .app--stanza-tools {
+    padding-top: 4rem;
+  }
 }
 
 .stanza-toolbar__copy {

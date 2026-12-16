@@ -2,6 +2,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { ArrowDown, Circle, Copy, Guitar, ListOrdered, Music, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { StanzaInfo, StanzaTrack } from "../../core/stanzaTools";
+import { useHeaderToolbar } from "../useIsMobile";
 import { IconButtonTooltip } from "./IconButtonTooltip";
 
 interface StanzaToolbarProps {
@@ -24,8 +25,9 @@ function AnalysisSwitch({ label, icon, checked, onToggle }: {
   checked: boolean;
   onToggle: () => void;
 }) {
+  const side = useHeaderToolbar() ? "bottom" : "right";
   return (
-    <IconButtonTooltip tooltip={label} side="bottom">
+    <IconButtonTooltip tooltip={label} side={side}>
       <button type="button" className="track-toolbar__toggle stanza-toolbar__switch"
         role="switch" aria-label={label} aria-checked={checked} onClick={onToggle}>
         {icon}
@@ -44,9 +46,11 @@ function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex,
   sourceIndex: number;
   onCopy: (targetIndex: number) => void;
 }) {
+  const inHeader = useHeaderToolbar();
+  const side = inHeader ? "bottom" : "right";
   return (
     <Popover.Root>
-      <IconButtonTooltip tooltip={unavailable ?? label} side="bottom">
+      <IconButtonTooltip tooltip={unavailable ?? label} side={side}>
         <Popover.Trigger asChild>
           <button type="button" className="action-toolbar__button stanza-toolbar__copy" disabled={Boolean(unavailable)} aria-label={label}>
             <Icon size={20} />
@@ -55,7 +59,7 @@ function CopyTrack({ label, what, icon: Icon, unavailable, stanzas, sourceIndex,
         </Popover.Trigger>
       </IconButtonTooltip>
       <Popover.Portal>
-        <Popover.Content className="stanza-toolbar__destinations" side="bottom" align="center" sideOffset={8}
+        <Popover.Content className="stanza-toolbar__destinations" side={side} align={inHeader ? "center" : "start"} sideOffset={8}
           aria-label={label}>
           <p className="stanza-toolbar__title">
             <Copy size={20} aria-hidden="true" />
