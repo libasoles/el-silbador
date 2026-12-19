@@ -79,6 +79,13 @@ describe("mode 3: extension by chords", () => {
     expect(result).not.toContain("Cmaj7");
   });
 
+  it("offers the 6th chord as the lowest extension: F6 for 're', Am6 for 'la'", () => {
+    const re = chords({ key: C, note: note("re"), mode: 3 });
+    expect(re).toContain("F6");
+    expect(re).not.toContain("Fmaj13");
+    expect(chords({ key: C, note: note("la"), mode: 3 })).toContain("Am6");
+  });
+
   it("offers Bm7b5 when the note and key ask for it", () => {
     expect(chords({ key: C, note: note("fa"), mode: 3 })).toContain("Bm7b5");
   });

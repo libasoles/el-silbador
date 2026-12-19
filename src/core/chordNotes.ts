@@ -60,14 +60,18 @@ export function chordToNoteNames(chord: string): string[] | null {
   const { third } = TRIAD_OFFSETS[quality];
   const fifth = /b5/.test(rest) ? 6 : TRIAD_OFFSETS[quality].fifth;
   const isAdd = /add/i.test(rest);
-  const extension = isAdd ? undefined : /(13|11|9)/.exec(rest)?.[1];
+  // A 6th ("F6", "Am6", "C6/9") adds the major sixth; "6/9" also adds the ninth.
+  const sixth = /(?:^|\D)6(?!\d)/.test(rest);
+  const sixNine = /6\/9/.test(rest);
+  const extension = isAdd || sixNine ? undefined : /(13|11|9)/.exec(rest)?.[1];
   // A 9th, 11th or 13th implies the seventh below it (dominant unless written "maj").
   const seventh = seventhOffset(extension ? `${rest}7` : rest, quality);
 
   const offsets = seventh === null ? [0, third, fifth] : [0, third, fifth, seventh];
   if (extension) offsets.push(2);
   if (extension === "11") offsets.push(5);
-  if (extension === "13") offsets.push(9);
+  if (extension === "13" || sixth) offsets.push(9);
+  if (sixNine) offsets.push(2);
   if (isAdd && /9/.test(rest)) offsets.push(2);
   return offsets.map((offset) => CHROMATIC_SOLFEGE[((rootIndex + offset) % 12 + 12) % 12]!);
 }

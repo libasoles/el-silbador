@@ -8,6 +8,12 @@ describe("chordToNoteNames", () => {
     expect(chordToNoteNames("F#°")).toEqual(chordToNoteNames("F#dim"));
   });
 
+  it("adds the major sixth to 6 and m6 chords, and the ninth too for 6/9", () => {
+    expect(chordToNoteNames("F6")).toEqual(["fa", "la", "do", "re"]);
+    expect(chordToNoteNames("Am6")).toEqual(["la", "do", "mi", "fa#"]);
+    expect(chordToNoteNames("C6/9")).toEqual(["do", "mi", "sol", "la", "re"]);
+  });
+
   it("returns the major triad, root to fifth, for a bare letter", () => {
     expect(chordToNoteNames("C")).toEqual(["do", "mi", "sol"]);
   });

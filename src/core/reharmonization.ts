@@ -219,21 +219,21 @@ interface Degree {
 }
 
 const MAJOR_DEGREES: { roman: string; triad: Degree["triad"]; extensions: string[] }[] = [
-  { roman: "I", triad: "", extensions: ["maj7", "maj9", "maj11", "maj13"] },
-  { roman: "ii", triad: "m", extensions: ["m7", "m9", "m11", "m13"] },
-  { roman: "iii", triad: "m", extensions: ["m7", "m9", "m11", "m13"] },
-  { roman: "IV", triad: "", extensions: ["maj7", "maj9", "maj11", "maj13"] },
+  { roman: "I", triad: "", extensions: ["6", "maj7", "maj9", "maj11", "maj13"] },
+  { roman: "ii", triad: "m", extensions: ["m6", "m7", "m9", "m11", "m13"] },
+  { roman: "iii", triad: "m", extensions: ["m6", "m7", "m9", "m11", "m13"] },
+  { roman: "IV", triad: "", extensions: ["6", "maj7", "maj9", "maj11", "maj13"] },
   { roman: "V", triad: "", extensions: ["7", "9", "11", "13"] },
-  { roman: "vi", triad: "m", extensions: ["m7", "m9", "m11", "m13"] },
+  { roman: "vi", triad: "m", extensions: ["m6", "m7", "m9", "m11", "m13"] },
   { roman: "vii°", triad: "dim", extensions: ["m7b5"] },
 ];
 const MINOR_DEGREES: typeof MAJOR_DEGREES = [
-  { roman: "i", triad: "m", extensions: ["m7", "m9", "m11", "m13"] },
+  { roman: "i", triad: "m", extensions: ["m6", "m7", "m9", "m11", "m13"] },
   { roman: "ii°", triad: "dim", extensions: ["m7b5"] },
-  { roman: "III", triad: "", extensions: ["maj7", "maj9", "maj11", "maj13"] },
-  { roman: "iv", triad: "m", extensions: ["m7", "m9", "m11", "m13"] },
-  { roman: "v", triad: "m", extensions: ["m7", "m9", "m11", "m13"] },
-  { roman: "VI", triad: "", extensions: ["maj7", "maj9", "maj11", "maj13"] },
+  { roman: "III", triad: "", extensions: ["6", "maj7", "maj9", "maj11", "maj13"] },
+  { roman: "iv", triad: "m", extensions: ["m6", "m7", "m9", "m11", "m13"] },
+  { roman: "v", triad: "m", extensions: ["m6", "m7", "m9", "m11", "m13"] },
+  { roman: "VI", triad: "", extensions: ["6", "maj7", "maj9", "maj11", "maj13"] },
   { roman: "VII", triad: "", extensions: ["7", "9", "11", "13"] },
 ];
 
@@ -369,8 +369,8 @@ function mode2(input: SuggestInput, notation: KeyedNotation): Suggestion[] {
 }
 
 const OUT_OF_KEY_FAMILIES = [
-  ["maj7", "maj9", "maj11", "maj13"],
-  ["m7", "m9", "m11", "m13"],
+  ["6", "maj7", "maj9", "maj11", "maj13"],
+  ["m6", "m7", "m9", "m11", "m13"],
   ["7", "9", "11", "13"],
 ];
 
