@@ -34,8 +34,9 @@ Deliberate exception — reharmonization (`ReharmonizationPopup`, admins only): 
 replace and remove chords on mobile through the popup, because it writes to the chords track
 without the song's edit mode. Where those changes go depends on the mode: in edit mode (desktop,
 `canEditOnThisDevice`) chords and the song key are saved to the database; in reading mode, and
-always on mobile (which has no edit mode), they are kept only in this browser's localStorage
-(`src/editor/reharmonizationStorage.ts`) and re-applied when the song opens. Everything else above
+always on mobile (which has no edit mode), they are kept only in this browser's localStorage as a
+local fork (`src/editor/reharmonizationStorage.ts`): a full copy of the song that, once created, replaces
+the author's version for that reader. The author's later edits are never shown or merged (no reset yet). Everything else above
 stays blocked. The button is rendered only for
 admins (`isAdmin` in `App.tsx`), never for other users.
 
