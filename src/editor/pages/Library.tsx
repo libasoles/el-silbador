@@ -164,6 +164,30 @@ function SongRow({
       </Link>
       {(showFavorite || showEdit || showDelete) && (
         <div className="library-row__actions">
+          {showEdit && (
+            <IconButtonTooltip tooltip="Editar canción">
+              <button
+                type="button"
+                className="library-row__edit"
+                aria-label="Editar canción"
+                onClick={onEdit}
+              >
+                <EditIcon size={18} strokeWidth={1.6} />
+              </button>
+            </IconButtonTooltip>
+          )}
+          {showDelete && (
+            <IconButtonTooltip tooltip="Eliminar canción">
+              <button
+                type="button"
+                className="library-row__delete"
+                aria-label="Eliminar canción"
+                onClick={onDelete}
+              >
+                <TrashIcon size={18} strokeWidth={1.6} />
+              </button>
+            </IconButtonTooltip>
+          )}
           {showFavorite && (
             <IconButtonTooltip
               tooltip={
@@ -193,30 +217,6 @@ function SongRow({
                 ) : (
                   <StarIcon filled={favorited} />
                 )}
-              </button>
-            </IconButtonTooltip>
-          )}
-          {showEdit && (
-            <IconButtonTooltip tooltip="Editar canción">
-              <button
-                type="button"
-                className="library-row__edit"
-                aria-label="Editar canción"
-                onClick={onEdit}
-              >
-                <EditIcon size={18} strokeWidth={1.6} />
-              </button>
-            </IconButtonTooltip>
-          )}
-          {showDelete && (
-            <IconButtonTooltip tooltip="Eliminar canción">
-              <button
-                type="button"
-                className="library-row__delete"
-                aria-label="Eliminar canción"
-                onClick={onDelete}
-              >
-                <TrashIcon size={18} strokeWidth={1.6} />
               </button>
             </IconButtonTooltip>
           )}
