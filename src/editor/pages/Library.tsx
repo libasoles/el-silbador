@@ -1,5 +1,17 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useIsRestoring, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  useIsRestoring,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import Link from "next/link";
 import { rememberLibraryNavigation } from "../libraryNavigation";
 import { trackEvent } from "../analytics";
@@ -220,15 +232,18 @@ function LibraryRowSkeleton() {
   // Randomize once after hydration so server and client initially render the same widths.
   useEffect(() => {
     const style = rowRef.current?.style;
-    style?.setProperty("--skeleton-title-width", `${35 + Math.random() * (200 / 3 - 35)}%`);
-    style?.setProperty("--skeleton-author-width", `${20 + Math.random() * 40}%`);
+    style?.setProperty(
+      "--skeleton-title-width",
+      `${35 + Math.random() * (200 / 3 - 35)}%`,
+    );
+    style?.setProperty(
+      "--skeleton-author-width",
+      `${20 + Math.random() * 40}%`,
+    );
   }, []);
 
   return (
-    <li
-      className="library-row library-row--skeleton"
-      ref={rowRef}
-    >
+    <li className="library-row library-row--skeleton" ref={rowRef}>
       <div className="library-row__open">
         <span aria-hidden="true" className="skeleton library-row__title" />
         <span className="library-row__leader" aria-hidden="true" />
@@ -321,7 +336,13 @@ function LibrarySection({
               onDelete={() => onDeleteSong?.(song)}
             />
           ))}
-          {hasMore && <li ref={sentinelRef} className="library-list__sentinel" aria-hidden="true" />}
+          {hasMore && (
+            <li
+              ref={sentinelRef}
+              className="library-list__sentinel"
+              aria-hidden="true"
+            />
+          )}
         </ul>
       )}
     </section>
@@ -366,13 +387,12 @@ export function Library({
     setQuery(nextQuery);
     onQueryChange?.(nextQuery);
   };
+  // Session-only filter: never persisted, always starts off.
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [desktopOnlyNoticeOpen, setDesktopOnlyNoticeOpen] = useState(false);
   const [songPendingDelete, setSongPendingDelete] =
     useState<LibrarySong | null>(null);
   const [favoritePendingSongId, setFavoritePendingSongId] = useState<
-    string | null
-  >(null);
-  const [favoriteFadeInSongId, setFavoriteFadeInSongId] = useState<
     string | null
   >(null);
 
@@ -400,17 +420,11 @@ export function Library({
       initialData: initialPublicSongs,
     });
 
-  const {
-    data: favoriteLibrarySongs = [],
-    isLoading: favoritesQueryLoading,
-    isSuccess: favoritesQuerySuccess,
-  } = useQuery({
+  const { data: favoriteLibrarySongs = [] } = useQuery({
     queryKey: songQueryKeys.favorites(userId ?? ""),
     queryFn: async () => (await listFavorites()).map(toLibrarySong),
     enabled: Boolean(userId),
   });
-  const favoritesLoading =
-    session === undefined || restoring || (Boolean(userId) && favoritesQueryLoading);
 
   const skeletonCounts = useMemo(
     () => (userId ? readLibrarySkeletonCounts(userId) : undefined),
@@ -422,16 +436,6 @@ export function Library({
       saveLibrarySkeletonCount(userId, "mine", myLibrarySongs.length);
     }
   }, [myLibrarySongs.length, myQuerySuccess, userId]);
-
-  useEffect(() => {
-    if (userId && favoritesQuerySuccess) {
-      saveLibrarySkeletonCount(
-        userId,
-        "favorites",
-        favoriteLibrarySongs.length,
-      );
-    }
-  }, [favoriteLibrarySongs.length, favoritesQuerySuccess, userId]);
 
   const deleteMutation = useMutation({
     mutationFn: deleteSong,
@@ -463,10 +467,6 @@ export function Library({
     },
     onSuccess: (_data, song) => {
       if (!userId) return;
-      const wasFavorited =
-        queryClient
-          .getQueryData<LibrarySong[]>(songQueryKeys.favorites(userId))
-          ?.some((existing) => existing.id === song.id) ?? false;
       queryClient.setQueryData<LibrarySong[]>(
         songQueryKeys.favorites(userId),
         (current) => {
@@ -479,7 +479,6 @@ export function Library({
             : [...list, song];
         },
       );
-      if (!wasFavorited) setFavoriteFadeInSongId(song.id);
     },
     onSettled: (_data, _error, song) => {
       setFavoritePendingSongId((current) =>
@@ -521,15 +520,20 @@ export function Library({
     () => searchSongs(myLibrarySongs, query),
     [myLibrarySongs, query],
   );
-  const favoriteSongs = useMemo(
-    () => searchSongs(favoriteLibrarySongs, query),
-    [favoriteLibrarySongs, query],
-  );
   const publicSongs = useMemo(
-    () => searchSongs(publicLibrarySongs, query),
-    [publicLibrarySongs, query],
+    () =>
+      searchSongs(
+        favoritesOnly
+          ? publicLibrarySongs.filter((song) => favoriteIds.has(song.id))
+          : publicLibrarySongs,
+        query,
+      ),
+    [publicLibrarySongs, favoritesOnly, favoriteIds, query],
   );
-  const publicGroups = useMemo(() => groupByCategory(publicSongs), [publicSongs]);
+  const publicGroups = useMemo(
+    () => groupByCategory(publicSongs),
+    [publicSongs],
+  );
 
   const handleOpen = (song: LibrarySong) => {
     trackEvent("open_song", { song_id: song.id });
@@ -583,27 +587,13 @@ export function Library({
     toggleFavoriteMutation.mutate(song);
   };
 
-  // Favorites go above the user's own songs once there is at least one. While they load, the
-  // count remembered from the last visit predicts the order so the sections don't swap places.
-  const favoritesFirst = favoritesLoading
-    ? (skeletonCounts?.favorites ?? 0) > 0
-    : favoriteLibrarySongs.length > 0;
-
-  const favoritesSection = (
-    <LibrarySection
-      title={favoritesFirst ? undefined : "Favoritas"}
-      songs={favoriteSongs}
-      query={query}
-      emptyLabel="Todavía no marcaste ninguna canción como favorita. Tocá la estrella junto a una canción para guardarla acá."
-      favoriteIds={favoriteIds}
-      favoritePendingSongId={favoritePendingSongId ?? undefined}
-      fadeInSongId={favoriteFadeInSongId ?? undefined}
-      loading={favoritesLoading}
-      skeletonRows={skeletonCounts?.favorites}
-      onOpenSong={handleOpen}
-      onToggleFavorite={handleToggleFavorite}
-    />
-  );
+  const handleToggleFavoritesOnly = () => {
+    if (!authenticated) {
+      requireAuthentication();
+      return;
+    }
+    setFavoritesOnly((current) => !current);
+  };
 
   return (
     <main className="library">
@@ -648,38 +638,51 @@ export function Library({
             </button>
           </IconButtonTooltip>
         </div>
-        <label className="library-search">
-          <SearchIcon />
-          <input
-            ref={searchInputRef}
-            type="text"
-            className="library-search__input"
-            placeholder="Buscar canciones o autores"
-            value={query}
-            onChange={(event) => updateQuery(event.target.value)}
-            aria-label="Buscar canciones o autores"
-          />
-          {query && (
+        <div className="library-search-row">
+          <label className="library-search">
+            <SearchIcon />
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="library-search__input"
+              placeholder="Buscar canciones o autores"
+              value={query}
+              onChange={(event) => updateQuery(event.target.value)}
+              aria-label="Buscar canciones o autores"
+            />
+            {query && (
+              <button
+                type="button"
+                className="library-search__clear"
+                onClick={() => {
+                  updateQuery("");
+                  searchInputRef.current?.focus();
+                }}
+                aria-label="Borrar búsqueda"
+              >
+                <RemoveIcon size={18} aria-hidden />
+              </button>
+            )}
+          </label>
+          <IconButtonTooltip
+            tooltip={favoritesOnly ? "Mostrar todas" : "Solo favoritas"}
+          >
             <button
               type="button"
-              className="library-search__clear"
-              onClick={() => {
-                updateQuery("");
-                searchInputRef.current?.focus();
-              }}
-              aria-label="Borrar búsqueda"
+              className="library-favorites-filter"
+              aria-pressed={favoritesOnly}
+              aria-label="Filtrar por favoritas"
+              onClick={handleToggleFavoritesOnly}
             >
-              <RemoveIcon size={18} aria-hidden />
+              <StarIcon filled={favoritesOnly} />
             </button>
-          )}
-        </label>
+          </IconButtonTooltip>
+        </div>
       </header>
 
       {/* Public songs come from the server, so this renders in the prerendered HTML and never waits
           for the session. Personal sections only appear for a signed-in user, above these. */}
       <div className="library-sections">
-        {session && favoritesFirst && favoritesSection}
-
         {session && (
           <LibrarySection
             title="Tuyas"
@@ -701,14 +704,16 @@ export function Library({
           />
         )}
 
-        {session && !favoritesFirst && favoritesSection}
-
         {publicLibraryLoading || publicGroups.length === 0 ? (
           <LibrarySection
             title={session ? "Públicas" : undefined}
             songs={publicSongs}
             query={query}
-            emptyLabel="Todavía no hay canciones públicas para mostrar."
+            emptyLabel={
+              favoritesOnly
+                ? "Ninguna canción pública coincide con tus favoritas."
+                : "Todavía no hay canciones públicas para mostrar."
+            }
             emptyIcon={<NeutralIllustrationIcon />}
             loading={publicLibraryLoading}
             favoriteIds={favoriteIds}
