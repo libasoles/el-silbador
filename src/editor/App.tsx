@@ -84,11 +84,12 @@ import { songEditPath } from "./songPaths";
 import { useIsMobile } from "./useIsMobile";
 import { useStanzaAnalysisPreferences } from "./useStanzaAnalysisPreferences";
 import {
+  clearLegacyLocalReharmonization,
+  readLocalFork,
   readLocalReharmonization,
   readReharmonizationToggle,
   saveReharmonizationToggle,
-  saveLocalReharmonizationKey,
-  saveLocalReharmonizedChord,
+  saveLocalFork,
 } from "./reharmonizationStorage";
 import {
   readMelodyTogglePreference,
@@ -750,19 +751,37 @@ function App({
     ownerId !== undefined &&
     !canEditOnThisDevice;
 
-  // Re-apply an admin's local reharmonization once the song is loaded, outside edit mode only: in
-  // edit mode the song's own content is what gets saved, so local changes must never leak into it.
-  const appliedLocalReharmonizationRef = useRef<string | null>(null);
+  // Outside edit mode a reader's changes live in a local fork: a full copy of the song in this
+  // browser. Once it exists it replaces the author's version for this reader, so the author's later
+  // edits are neither shown nor merged. In edit mode the song's own content is what gets saved, so
+  // the fork must never be loaded there. Auth must have resolved, or an owner would look like a
+  // reader for a moment and their own song would be replaced by the fork.
+  // The song whose fork is live in this editor (a boolean would leak into the next song opened).
+  const [localForkSongId, setLocalForkSongId] = useState<string | null>(null);
+  const appliedLocalForkRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!isAdmin || !contentLoaded || !songDbId || canEditOnThisDevice) return;
-    if (appliedLocalReharmonizationRef.current === songDbId) return;
-    appliedLocalReharmonizationRef.current = songDbId;
-    const local = readLocalReharmonization(songDbId);
-    for (const [slotId, text] of Object.entries(local.chords)) {
+    if (!contentLoaded || !songDbId || session === undefined || canEditOnThisDevice) return;
+    if (appliedLocalForkRef.current === songDbId) return;
+    appliedLocalForkRef.current = songDbId;
+    const fork = readLocalFork(songDbId);
+    if (fork) {
+      actions.loadContent(fork.content);
+      setLocalSongKey(fork.key);
+      setLocalForkSongId(songDbId);
+      return;
+    }
+    // Before forks, an admin's changes were a per-chord overlay: fold it into a fork now.
+    const legacy = readLocalReharmonization(songDbId);
+    if (Object.keys(legacy.chords).length === 0 && legacy.key === undefined) {
+      setLocalSongKey(undefined);
+      return;
+    }
+    for (const [slotId, text] of Object.entries(legacy.chords)) {
       actions.setCellText("chords", slotId, text);
     }
-    setLocalSongKey(local.key);
-  }, [isAdmin, contentLoaded, songDbId, canEditOnThisDevice, actions]);
+    setLocalSongKey(legacy.key !== undefined ? legacy.key : songKey);
+    setLocalForkSongId(songDbId);
+  }, [contentLoaded, songDbId, session, canEditOnThisDevice, actions, songKey]);
 
   const tabsToggle = useTabsToggle(state.song, canEditOnThisDevice);
   const showChords = useCallback(() => actions.setTrackVisibility("chords", true), [actions]);
@@ -811,6 +830,15 @@ function App({
     },
     [songDbId],
   );
+  // Keep the fork current. Never in edit mode: there the song itself is saved instead.
+  useEffect(() => {
+    if (!songDbId || localForkSongId !== songDbId || canEditOnThisDevice) return;
+    saveLocalFork(songDbId, {
+      content,
+      key: localSongKey !== undefined ? localSongKey : songKey,
+    });
+    clearLegacyLocalReharmonization(songDbId);
+  }, [localForkSongId, songDbId, canEditOnThisDevice, content, localSongKey, songKey]);
   // A pending new song is saved by PendingSongResumer, never by autosave: two writers racing on
   // the post-login edge is what this keeps out.
   const canPersist = isAuthoring && !isMobile && !pendingCreationId;
@@ -1000,18 +1028,21 @@ function App({
   // An admin's reharmonization goes to the database only in edit mode. Anywhere else (reading
   // mode, and always on mobile, which has no edit mode) it stays in this browser's localStorage.
   const reharmonizationIsLocal = !canEditOnThisDevice;
+  // The first local change forks the song: from then on every change to it is kept in this browser.
+  const startLocalFork = () => {
+    if (localSongKey === undefined) setLocalSongKey(songKey);
+    if (songDbId) setLocalForkSongId(songDbId);
+  };
   const handleSetCellText = (trackId: TrackId, slotId: string, text: string) => {
     actions.setCellText(trackId, slotId, text);
     // Outside edit mode the only chord writes come from the reharmonization popup.
-    if (reharmonizationIsLocal && trackId === "chords" && songDbId) {
-      saveLocalReharmonizedChord(songDbId, slotId, text);
-    }
+    if (reharmonizationIsLocal && trackId === "chords" && songDbId) startLocalFork();
   };
 
   const handleChangeSongKey = (next: string | null) => {
     if (reharmonizationIsLocal) {
       setLocalSongKey(next);
-      if (songDbId) saveLocalReharmonizationKey(songDbId, next);
+      if (songDbId) setLocalForkSongId(songDbId);
       return;
     }
     const previous = songKey;

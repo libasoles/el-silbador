@@ -1,4 +1,5 @@
 import type { SuggestionMode } from "../core/reharmonization";
+import type { SongContent } from "../data/types";
 
 const STORAGE_KEY_PREFIX = "el-silbador:reharmonization:";
 
@@ -39,22 +40,49 @@ export function readLocalReharmonization(songId: string): LocalReharmonization {
   }
 }
 
-function write(songId: string, value: LocalReharmonization): void {
+const FORK_KEY_PREFIX = "el-silbador:local-fork:";
+
+/**
+ * A reader's own copy of a song, kept in this browser. It is created the first time they change
+ * the song outside edit mode and from then on replaces the author's version for them: later edits
+ * by the author are never shown or merged. `key` is the song key the copy uses ("<pitch
+ * class>:<major|minor>", or `null` to infer it).
+ */
+export interface LocalFork {
+  content: SongContent;
+  key: string | null;
+}
+
+export function readLocalFork(songId: string): LocalFork | null {
   try {
-    window.localStorage.setItem(storageKey(songId), JSON.stringify(value));
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(`${FORK_KEY_PREFIX}${songId}`) ?? "null");
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { content, key } = parsed as { content?: unknown; key?: unknown };
+    if (typeof content !== "object" || content === null) return null;
+    return { content: content as SongContent, key: typeof key === "string" ? key : null };
   } catch (error) {
-    // A failed write must never prevent the change from showing for the current visit.
-    console.error("No se pudo guardar la rearmonización.", error);
+    // Privacy-restricted browsers can deny storage; the song then opens as the author left it.
+    console.error("No se pudo leer la copia local de la canción.", error);
+    return null;
   }
 }
 
-export function saveLocalReharmonizedChord(songId: string, slotId: string, text: string): void {
-  const current = readLocalReharmonization(songId);
-  write(songId, { ...current, chords: { ...current.chords, [slotId]: text } });
+export function saveLocalFork(songId: string, fork: LocalFork): void {
+  try {
+    window.localStorage.setItem(`${FORK_KEY_PREFIX}${songId}`, JSON.stringify(fork));
+  } catch (error) {
+    // A failed write must never prevent the change from showing for the current visit.
+    console.error("No se pudo guardar la copia local de la canción.", error);
+  }
 }
 
-export function saveLocalReharmonizationKey(songId: string, key: string | null): void {
-  write(songId, { ...readLocalReharmonization(songId), key });
+/** Drops the pre-fork overlay once its chords and key have been folded into a local fork. */
+export function clearLegacyLocalReharmonization(songId: string): void {
+  try {
+    window.localStorage.removeItem(storageKey(songId));
+  } catch {
+    // Nothing to do: a leftover overlay is ignored once a fork exists.
+  }
 }
 
 const TOGGLE_KEY = "el-silbador:reharmonization-toggle";
