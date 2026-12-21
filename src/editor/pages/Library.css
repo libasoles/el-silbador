@@ -99,7 +99,7 @@
 
 .library-search-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.6rem;
 }
 
@@ -109,7 +109,13 @@
   justify-content: center;
   flex: none;
   border: none;
-  padding: 0.1rem;
+  /* Same box as the row icons (18px icon, 0.4rem padding, flush right) so the star shares their
+     vertical axis with the row icons and the + button. The vertical margins cancel the padding
+     so the row keeps its height, and shift the star up by the search field's underline space
+     (0.5rem + 1px), centering it on the text line instead of the whole field. */
+  padding: 0.4rem;
+  margin-top: -0.4rem;
+  margin-bottom: calc(0.1rem + 1px);
   background: none;
   color: var(--muted);
   cursor: pointer;
