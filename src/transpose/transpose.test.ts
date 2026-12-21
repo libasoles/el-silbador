@@ -126,3 +126,9 @@ describe("transposeChordLine", () => {
     expect(transposeChordLine([{ column: 0, chord: "A7" }, { column: 2, chord: "D7" }], 1, true)).toBe("Bb7 Eb7");
   });
 });
+
+describe("chords carrying invisible characters", () => {
+  it("transposes a chord that starts with a zero-width space", () => {
+    expect(transposeChord("\u200bB7", 2, false)).toBe("C#7");
+  });
+});

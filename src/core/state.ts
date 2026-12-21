@@ -19,7 +19,7 @@ import {
   startSlotId,
 } from "./model";
 import { nextId } from "./ids";
-import { isChordLineText, type ChordPlacement } from "./chordSheet";
+import { INVISIBLE_CHARS, isChordLineText, type ChordPlacement } from "./chordSheet";
 import { isPartituraLinkText } from "./partituraLink";
 import { hyphenateWord } from "./syllabify";
 import type { BisGroup, CellsByTrack, EditorState, PitchDirection, Song, TabBlock, TrackId } from "./types";
@@ -853,7 +853,9 @@ function applyStanzaCopy(state: EditorState, { track, clear, placements }: Stanz
   return changed ? { ...state, cells: { ...state.cells, [track]: cells }, chordVariants, pitchDirections } : state;
 }
 
-function applySetCellText(state: EditorState, trackId: TrackId, slotId: string, text: string): EditorState {
+function applySetCellText(state: EditorState, trackId: TrackId, slotId: string, rawText: string): EditorState {
+  // Invisible characters (pasted from the web) would keep a chord from transposing.
+  const text = trackId === "chords" ? rawText.replace(INVISIBLE_CHARS, "") : rawText;
   const cells = setCell(state.cells, trackId, slotId, text);
   if (text !== "") return { ...state, cells };
   const pitchDirections =

@@ -51,10 +51,15 @@ function transposePart(part: string, semitones: number, useFlats: boolean): stri
   return match[1] + names[newIdx] + suffix;
 }
 
+/** Zero-width and bidi-control characters that copied text can leave in a chord. They are
+ *  invisible but keep the chord from starting at its note, so it would not transpose. */
+const INVISIBLE_CHARS = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+
 /** A chord may carry a bass note ("G/B"): each side is transposed independently since they're
  *  separate notes. */
 export function transposeChord(text: string, semitones: number, useFlats: boolean): string {
   return text
+    .replace(INVISIBLE_CHARS, "")
     .split("/")
     .map((part) => transposePart(part, semitones, useFlats))
     .join("/");
