@@ -162,40 +162,40 @@ function SongRow({
           </span>
         )}
       </Link>
-      {showFavorite && (
-        <IconButtonTooltip
-          tooltip={
-            favoritePending
-              ? "Actualizando favorita"
-              : favorited
-                ? "Quitar de favoritas"
-                : "Agregar a favoritas"
-          }
-        >
-          <button
-            type="button"
-            className="library-row__star"
-            aria-pressed={favorited}
-            aria-label={
-              favoritePending
-                ? "Actualizando favorita"
-                : favorited
-                  ? "Quitar de favoritas"
-                  : "Agregar a favoritas"
-            }
-            onClick={onToggleFavorite}
-            disabled={favoritePending}
-          >
-            {favoritePending ? (
-              <SpinnerIcon />
-            ) : (
-              <StarIcon filled={favorited} />
-            )}
-          </button>
-        </IconButtonTooltip>
-      )}
-      {(showEdit || showDelete) && (
+      {(showFavorite || showEdit || showDelete) && (
         <div className="library-row__actions">
+          {showFavorite && (
+            <IconButtonTooltip
+              tooltip={
+                favoritePending
+                  ? "Actualizando favorita"
+                  : favorited
+                    ? "Quitar de favoritas"
+                    : "Agregar a favoritas"
+              }
+            >
+              <button
+                type="button"
+                className="library-row__star"
+                aria-pressed={favorited}
+                aria-label={
+                  favoritePending
+                    ? "Actualizando favorita"
+                    : favorited
+                      ? "Quitar de favoritas"
+                      : "Agregar a favoritas"
+                }
+                onClick={onToggleFavorite}
+                disabled={favoritePending}
+              >
+                {favoritePending ? (
+                  <SpinnerIcon />
+                ) : (
+                  <StarIcon filled={favorited} />
+                )}
+              </button>
+            </IconButtonTooltip>
+          )}
           {showEdit && (
             <IconButtonTooltip tooltip="Editar canción">
               <button
