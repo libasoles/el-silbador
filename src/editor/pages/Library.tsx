@@ -263,7 +263,8 @@ interface LibrarySectionProps {
   favoritePendingSongId?: string;
   fadeInSongId?: string;
   showFavorite?: boolean;
-  showEdit?: boolean;
+  /** Which rows get the pencil (the user's own songs). */
+  canEditSong?: (song: LibrarySong) => boolean;
   showDelete?: boolean;
   showPrivacy?: boolean;
   loading?: boolean;
@@ -284,7 +285,7 @@ function LibrarySection({
   favoritePendingSongId,
   fadeInSongId,
   showFavorite = true,
-  showEdit = false,
+  canEditSong,
   showDelete = false,
   showPrivacy = false,
   loading = false,
@@ -327,7 +328,7 @@ function LibrarySection({
               favoritePending={favoritePendingSongId === song.id}
               fadeIn={fadeInSongId === song.id}
               showFavorite={showFavorite}
-              showEdit={showEdit}
+              showEdit={canEditSong?.(song) ?? false}
               showDelete={showDelete}
               showPrivacy={showPrivacy}
               onOpen={() => onOpenSong(song)}
@@ -433,9 +434,13 @@ export function Library({
 
   useEffect(() => {
     if (userId && myQuerySuccess) {
-      saveLibrarySkeletonCount(userId, "mine", myLibrarySongs.length);
+      saveLibrarySkeletonCount(
+        userId,
+        "mine",
+        myLibrarySongs.filter((song) => !song.isPublic).length,
+      );
     }
-  }, [myLibrarySongs.length, myQuerySuccess, userId]);
+  }, [myLibrarySongs, myQuerySuccess, userId]);
 
   const deleteMutation = useMutation({
     mutationFn: deleteSong,
@@ -516,10 +521,25 @@ export function Library({
     showToast,
   ]);
 
-  const mySongs = useMemo(
-    () => searchSongs(myLibrarySongs, query),
+  const draftSongs = useMemo(
+    () =>
+      searchSongs(
+        myLibrarySongs.filter((song) => !song.isPublic),
+        query,
+      ),
     [myLibrarySongs, query],
   );
+  // Public songs the user wrote get the edit pencil in the public lists. Never on mobile.
+  const ownPublicIds = useMemo(
+    () =>
+      new Set(
+        myLibrarySongs.filter((song) => song.isPublic).map((song) => song.id),
+      ),
+    [myLibrarySongs],
+  );
+  const canEditPublicSong = isMobile
+    ? undefined
+    : (song: LibrarySong) => ownPublicIds.has(song.id);
   const publicSongs = useMemo(
     () =>
       searchSongs(
@@ -685,16 +705,15 @@ export function Library({
       <div className="library-sections">
         {session && (
           <LibrarySection
-            title="Tuyas"
-            songs={mySongs}
+            title="Borradores"
+            songs={draftSongs}
             query={query}
-            emptyLabel="Todavía no escribiste ninguna canción."
+            emptyLabel="No tenés borradores: todas tus canciones ya son públicas."
             favoriteIds={favoriteIds}
             favoritePendingSongId={favoritePendingSongId ?? undefined}
             showFavorite={false}
-            showEdit={!isMobile}
+            canEditSong={isMobile ? undefined : () => true}
             showDelete={!isMobile}
-            showPrivacy
             loading={myLibraryLoading}
             skeletonRows={skeletonCounts?.mine}
             onOpenSong={handleOpen}
@@ -718,6 +737,8 @@ export function Library({
             loading={publicLibraryLoading}
             favoriteIds={favoriteIds}
             favoritePendingSongId={favoritePendingSongId ?? undefined}
+            canEditSong={canEditPublicSong}
+            onEditSong={handleEdit}
             onOpenSong={handleOpen}
             onToggleFavorite={handleToggleFavorite}
           />
@@ -731,6 +752,8 @@ export function Library({
               emptyLabel=""
               favoriteIds={favoriteIds}
               favoritePendingSongId={favoritePendingSongId ?? undefined}
+              canEditSong={canEditPublicSong}
+              onEditSong={handleEdit}
               onOpenSong={handleOpen}
               onToggleFavorite={handleToggleFavorite}
             />

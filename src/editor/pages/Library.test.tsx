@@ -269,8 +269,9 @@ function renderSignedInLibrary(
   favorites: SongSummary[] = [
     { ...MY_SONG, id: "fav-1", slug: "favorita", title: "Favorita", ownerId: "other" },
   ],
+  mine: SongSummary[] = [MY_SONG],
 ) {
-  vi.mocked(listMySongs).mockResolvedValue([MY_SONG]);
+  vi.mocked(listMySongs).mockResolvedValue(mine);
   vi.mocked(listFavorites).mockResolvedValue(favorites);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -359,6 +360,28 @@ describe("Library own songs", () => {
 
     await userEvent.click(filter);
     expect(filter).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("lists unpublished songs under Borradores and puts the pencil on the user's public songs", async () => {
+    mockMatchMedia(false);
+    const onEditSong = vi.fn();
+    renderSignedInLibrary({ onEditSong }, [], [
+      MY_SONG,
+      { ...MY_SONG, id: "1", slug: "gracias-a-la-vida", title: "Gracias a la vida", isPublic: true },
+    ]);
+
+    await screen.findByText("Mi canción");
+    const drafts = screen.getByRole("heading", { name: "Borradores" }).closest("section")!;
+    expect(within(drafts).getByText("Mi canción")).toBeInTheDocument();
+    expect(within(drafts).queryByText("Gracias a la vida")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tuyas" })).not.toBeInTheDocument();
+
+    const folklore = screen.getByRole("heading", { name: "Folklore" }).closest("section")!;
+    const pencils = within(folklore).getAllByRole("button", { name: "Editar canción" });
+    expect(pencils).toHaveLength(1);
+    expect(pencils[0].closest("li")).toHaveTextContent("Gracias a la vida");
+    await userEvent.click(pencils[0]);
+    expect(onEditSong).toHaveBeenCalledWith(expect.objectContaining({ slug: "gracias-a-la-vida" }));
   });
 
   it("hides the pencil on mobile, where editing is not allowed", async () => {
