@@ -332,34 +332,33 @@ describe("Library own songs", () => {
     expect(onEditSong).toHaveBeenCalledWith(expect.objectContaining({ slug: "mi-cancion" }));
   });
 
-  it("shows the pencil only next to own songs, not favorites or public ones", async () => {
+  it("shows the pencil only next to own songs, not public ones", async () => {
     mockMatchMedia(false);
     renderSignedInLibrary({});
 
-    const favorite = await screen.findByRole("link", { name: /Favorita/ });
-    expect(favorite).toHaveAttribute("href", "/cancion/favorita");
+    await screen.findByText("Mi canción");
     const pencils = screen.getAllByRole("button", { name: "Editar canción" });
     expect(pencils).toHaveLength(1);
     expect(pencils[0].closest("li")).toHaveTextContent("Mi canción");
   });
 
-  it("lists favorites above own songs without a redundant heading", async () => {
+  it("has no favorites section; the star filter is off by default and narrows the public list", async () => {
     mockMatchMedia(false);
-    renderSignedInLibrary({});
-
-    await screen.findByText("Favorita");
-    const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(titles.slice(0, 3)).toEqual(["Tuyas", "Folklore", "Estudio"]);
-  });
-
-  it("keeps the own songs first while there are no favorites", async () => {
-    mockMatchMedia(false);
-    renderSignedInLibrary({}, []);
+    renderSignedInLibrary({}, [
+      { ...MY_SONG, id: "pub-fav", slug: "x", title: "x", ownerId: "other" },
+    ]);
 
     await screen.findByText("Mi canción");
-    await screen.findByText(/Todavía no marcaste ninguna canción/);
-    const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(titles.slice(0, 3)).toEqual(["Tuyas", "Favoritas", "Folklore"]);
+    expect(screen.queryByRole("heading", { name: "Favoritas" })).not.toBeInTheDocument();
+    const filter = screen.getByRole("button", { name: "Filtrar por favoritas" });
+    expect(filter).toHaveAttribute("aria-pressed", "false");
+
+    await userEvent.click(filter);
+    expect(filter).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/Ninguna canción pública coincide/)).toBeInTheDocument();
+
+    await userEvent.click(filter);
+    expect(filter).toHaveAttribute("aria-pressed", "false");
   });
 
   it("hides the pencil on mobile, where editing is not allowed", async () => {
