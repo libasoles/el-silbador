@@ -73,12 +73,11 @@ describe("persistent personal library", () => {
     const ui = render(view(queryClient, undefined));
     // The server-provided public list is visible straight away; only personal data waits for auth.
     expect(screen.getByText(publicSong.title)).toBeInTheDocument();
-    expect(screen.queryByText("Tuyas")).not.toBeInTheDocument();
+    expect(screen.queryByText("Borradores")).not.toBeInTheDocument();
     expect(listMySongs).not.toHaveBeenCalled();
 
     ui.rerender(view(queryClient, sessionFor("me")));
     expect(await screen.findByText(mine.title)).toBeInTheDocument();
-    expect(screen.getByText(favorite.title)).toBeInTheDocument();
     expect(skeletons()).toHaveLength(0);
     await waitFor(() => expect(queryClient.isFetching({ queryKey: songQueryKeys.mine("me") })).toBe(1));
     expect(screen.getByText(mine.title)).toBeInTheDocument();
@@ -95,7 +94,6 @@ describe("persistent personal library", () => {
     // waited for one, the lists would still be placeholders here (and could be painted that way).
     ui.rerender(view(queryClient, sessionFor("me")));
     expect(screen.getByText(mine.title)).toBeInTheDocument();
-    expect(screen.getByText(favorite.title)).toBeInTheDocument();
     expect(skeletons()).toHaveLength(0);
     ui.unmount();
     queryClient.clear();
@@ -104,7 +102,7 @@ describe("persistent personal library", () => {
   it("persists updated lists only and restores them into a new query client after reload", async () => {
     const queryClient = client();
     const ui = render(view(queryClient, sessionFor("me")));
-    await screen.findByText("Tuyas");
+    await screen.findByText("Borradores");
     act(() => {
       queryClient.setQueryData(songQueryKeys.mine("me"), [mine]);
       queryClient.setQueryData(songQueryKeys.favorites("me"), [favorite]);
@@ -124,7 +122,6 @@ describe("persistent personal library", () => {
     const reloaded = client();
     const next = render(view(reloaded, sessionFor("me")));
     expect(await screen.findByText(mine.title)).toBeInTheDocument();
-    expect(screen.getByText(favorite.title)).toBeInTheDocument();
     next.unmount();
     reloaded.clear();
   });
@@ -150,7 +147,7 @@ describe("persistent personal library", () => {
     seed("other");
     const queryClient = client();
     const ui = render(view(queryClient, sessionFor("me")));
-    await screen.findByText("Tuyas");
+    await screen.findByText("Borradores");
     expect(screen.queryByText(mine.title)).not.toBeInTheDocument();
     expect(queryClient.getQueryData(songQueryKeys.mine("other"))).toBeUndefined();
     ui.unmount();
@@ -170,7 +167,6 @@ describe("persistent personal library", () => {
       createdAt: "2026-11-07T00:00:00Z", updatedAt: "2026-11-07T00:00:00Z",
     }]));
     expect(await screen.findByText("Título actualizado")).toBeInTheDocument();
-    expect(screen.getByText(favorite.title)).toBeInTheDocument();
     expect(skeletons()).toHaveLength(0);
     ui.unmount();
     queryClient.clear();
@@ -185,7 +181,7 @@ describe("persistent personal library", () => {
     await screen.findByText(mine.title);
     ui.rerender(view(queryClient, sessionFor("other")));
     expect(screen.queryByText(mine.title)).not.toBeInTheDocument();
-    await screen.findByText("Tuyas");
+    await screen.findByText("Borradores");
     await act(async () => finishOldRequest([]));
     expect(queryClient.getQueryData(songQueryKeys.mine("me"))).toBeUndefined();
     expect(queryClient.getQueryData(songQueryKeys.favorites("me"))).toBeUndefined();
@@ -210,7 +206,7 @@ describe("persistent personal library", () => {
     vi.mocked(listFavorites).mockResolvedValue([]);
     const queryClient = client();
     const ui = render(view(queryClient, sessionFor("me")));
-    expect(await screen.findByText("Todavía no escribiste ninguna canción.")).toBeInTheDocument();
+    expect(await screen.findByText("No tenés borradores: todas tus canciones ya son públicas.")).toBeInTheDocument();
     expect(screen.queryByText(mine.title)).not.toBeInTheDocument();
     ui.unmount();
     queryClient.clear();
