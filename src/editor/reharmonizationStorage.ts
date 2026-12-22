@@ -4,10 +4,10 @@ import type { SongContent } from "../data/types";
 const STORAGE_KEY_PREFIX = "el-silbador:reharmonization:";
 
 /**
- * An admin's reharmonization of one song kept in this browser instead of the database: the chords
+ * A reader's pre-fork reharmonization of one song kept in this browser instead of the database: the chords
  * they wrote (slot id → text, "" for a removed chord) and, when they picked one, the song key
- * ("<pitch class>:<major|minor>", or `null` to go back to inferring it). Used whenever the admin is
- * not in edit mode, which on mobile is always.
+ * ("<pitch class>:<major|minor>", or `null` to go back to inferring it). Legacy: only read to fold it into a
+ * local fork (see `LocalFork`).
  */
 export interface LocalReharmonization {
   chords: Record<string, string>;
