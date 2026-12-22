@@ -770,9 +770,11 @@ function App({
       setLocalForkSongId(songDbId);
       return;
     }
-    // Before forks, an admin's changes were a per-chord overlay: fold it into a fork now.
+    // Before forks, a reader's changes were a per-chord overlay and a saved transposition on top of
+    // the author's song: fold them into a fork now.
     const legacy = readLocalReharmonization(songDbId);
-    if (Object.keys(legacy.chords).length === 0 && legacy.key === undefined) {
+    const transposed = (readReaderTransposePreference(songDbId) ?? 0) !== 0;
+    if (Object.keys(legacy.chords).length === 0 && legacy.key === undefined && !transposed) {
       setLocalSongKey(undefined);
       return;
     }
@@ -827,8 +829,12 @@ function App({
       if (!songDbId) return;
       setReaderTransposeOffset(offset);
       saveReaderTransposePreference(songDbId, offset);
+      // Transposing is a change to the song: it forks it, so the author's later edits stop reaching
+      // this reader.
+      if (localSongKey === undefined) setLocalSongKey(songKey);
+      setLocalForkSongId(songDbId);
     },
-    [songDbId],
+    [songDbId, localSongKey, songKey],
   );
   // Keep the fork current. Never in edit mode: there the song itself is saved instead.
   useEffect(() => {

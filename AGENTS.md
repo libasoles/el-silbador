@@ -40,6 +40,8 @@ the author's version for that reader. The author's later edits are never shown o
 stays blocked. The button is rendered only for
 admins (`isAdmin` in `App.tsx`), never for other users.
 
+Any local change outside edit mode — reharmonization or transposing the song — creates that fork.
+
 Allowed on mobile (do not gate these):
 - Adding/removing favorites
 - Chord track and underline toggles
