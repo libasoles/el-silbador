@@ -415,4 +415,17 @@ describe("Library own songs", () => {
     expect(screen.getByRole("heading", { name: "Borradores" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Borradores" })).not.toBeInTheDocument();
   });
+
+  it("folds Borradores on mobile when the favorites filter is turned on", async () => {
+    mockMatchMedia(true);
+    renderSignedInLibrary({});
+
+    const toggle = await screen.findByRole("button", { name: "Borradores" });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Filtrar por favoritas" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
 });

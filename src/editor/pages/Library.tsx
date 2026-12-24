@@ -273,6 +273,8 @@ interface LibrarySectionProps {
   collapsible?: boolean;
   /** Whether a collapsible section starts closed (until the user toggles it). */
   defaultCollapsed?: boolean;
+  /** Each time this turns true the section folds (the user can still reopen it). */
+  collapseWhen?: boolean;
   loading?: boolean;
   skeletonRows?: number;
   onOpenSong: (song: LibrarySong) => void;
@@ -296,6 +298,7 @@ function LibrarySection({
   showPrivacy = false,
   collapsible = false,
   defaultCollapsed = false,
+  collapseWhen = false,
   loading = false,
   skeletonRows = 2,
   onOpenSong,
@@ -306,6 +309,11 @@ function LibrarySection({
   const { visible, hasMore, sentinelRef } = useIncrementalList(songs, query);
   // null = the user hasn't toggled yet, so the default (which may change with the viewport) rules.
   const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
+  const [prevCollapseWhen, setPrevCollapseWhen] = useState(collapseWhen);
+  if (prevCollapseWhen !== collapseWhen) {
+    setPrevCollapseWhen(collapseWhen);
+    if (collapseWhen) setUserExpanded(false);
+  }
   const expanded = !collapsible || (userExpanded ?? !defaultCollapsed);
   const bodyId = useId();
 
@@ -741,6 +749,7 @@ export function Library({
             title="Borradores"
             collapsible={isMobile}
             defaultCollapsed
+            collapseWhen={favoritesOnly}
             songs={draftSongs}
             query={query}
             emptyLabel="No tenés borradores: todas tus canciones ya son públicas."
