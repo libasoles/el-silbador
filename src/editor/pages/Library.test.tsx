@@ -388,7 +388,31 @@ describe("Library own songs", () => {
     mockMatchMedia(true);
     renderSignedInLibrary({});
 
+    await userEvent.click(await screen.findByRole("button", { name: "Borradores" }));
     expect(await screen.findByRole("link", { name: /Mi canción/ })).toHaveAttribute("href", "/cancion/mi-cancion");
     expect(screen.queryByRole("button", { name: "Editar canción" })).not.toBeInTheDocument();
+  });
+
+  it("shows Borradores as a collapsed dropdown on mobile and expands it on tap", async () => {
+    mockMatchMedia(true);
+    renderSignedInLibrary({});
+
+    const toggle = await screen.findByRole("button", { name: "Borradores" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: /Mi canción/ })).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: /Mi canción/ })).toBeVisible();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps Borradores always open on desktop, with no toggle", async () => {
+    mockMatchMedia(false);
+    renderSignedInLibrary({});
+
+    await screen.findByText("Mi canción");
+    expect(screen.getByRole("heading", { name: "Borradores" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Borradores" })).not.toBeInTheDocument();
   });
 });

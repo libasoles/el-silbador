@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { rememberLibraryNavigation } from "../libraryNavigation";
 import { trackEvent } from "../analytics";
@@ -267,6 +269,10 @@ interface LibrarySectionProps {
   canEditSong?: (song: LibrarySong) => boolean;
   showDelete?: boolean;
   showPrivacy?: boolean;
+  /** Turns the title into a toggle that shows/hides the list; the user's choice wins over the default. */
+  collapsible?: boolean;
+  /** Whether a collapsible section starts closed (until the user toggles it). */
+  defaultCollapsed?: boolean;
   loading?: boolean;
   skeletonRows?: number;
   onOpenSong: (song: LibrarySong) => void;
@@ -288,6 +294,8 @@ function LibrarySection({
   canEditSong,
   showDelete = false,
   showPrivacy = false,
+  collapsible = false,
+  defaultCollapsed = false,
   loading = false,
   skeletonRows = 2,
   onOpenSong,
@@ -296,14 +304,38 @@ function LibrarySection({
   onDeleteSong,
 }: LibrarySectionProps) {
   const { visible, hasMore, sentinelRef } = useIncrementalList(songs, query);
+  // null = the user hasn't toggled yet, so the default (which may change with the viewport) rules.
+  const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
+  const expanded = !collapsible || (userExpanded ?? !defaultCollapsed);
+  const bodyId = useId();
 
   return (
     <section className="library-section">
       {title && (
         <div className="library-section__head">
-          <h2 className="library-section__title">{title}</h2>
+          <h2 className="library-section__title">
+            {collapsible ? (
+              <button
+                type="button"
+                className="library-section__toggle"
+                aria-expanded={expanded}
+                aria-controls={bodyId}
+                onClick={() => setUserExpanded(!expanded)}
+              >
+                {title}
+                <ChevronDown
+                  size={14}
+                  aria-hidden
+                  className="library-section__chevron"
+                />
+              </button>
+            ) : (
+              title
+            )}
+          </h2>
         </div>
       )}
+      <div id={bodyId} hidden={!expanded}>
       {loading ? (
         <ul className="library-list">
           {Array.from({ length: skeletonRows }, (_, index) => (
@@ -346,6 +378,7 @@ function LibrarySection({
           )}
         </ul>
       )}
+      </div>
     </section>
   );
 }
@@ -706,6 +739,8 @@ export function Library({
         {session && (
           <LibrarySection
             title="Borradores"
+            collapsible={isMobile}
+            defaultCollapsed
             songs={draftSongs}
             query={query}
             emptyLabel="No tenés borradores: todas tus canciones ya son públicas."

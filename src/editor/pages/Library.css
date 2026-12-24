@@ -219,6 +219,27 @@
   color: var(--muted);
 }
 
+.library-section__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.library-section__chevron {
+  transition: transform 140ms ease;
+}
+
+.library-section__toggle[aria-expanded="false"] .library-section__chevron {
+  transform: rotate(-90deg);
+}
+
 .library-study-link {
   display: flex;
   align-items: center;
