@@ -236,8 +236,8 @@
   transition: transform 140ms ease;
 }
 
-.library-section__toggle[aria-expanded="false"] .library-section__chevron {
-  transform: rotate(-90deg);
+.library-section__toggle[aria-expanded="true"] .library-section__chevron {
+  transform: rotate(180deg);
 }
 
 .library-study-link {
