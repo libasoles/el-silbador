@@ -56,7 +56,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
     >
       {linkSent ? (
         <p className="auth-modal__message">
-          Abrí el enlace para iniciar sesión y continuar.
+          Abrí el enlace para continuar.
         </p>
       ) : (
         <form className="auth-modal__form" onSubmit={handleSubmit}>
