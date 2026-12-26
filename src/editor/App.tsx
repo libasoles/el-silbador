@@ -52,6 +52,7 @@ import type { PartituraLinkDialog as PartituraLinkDialogComponent } from "./comp
 import type { YoutubeLinkDialog as YoutubeLinkDialogComponent } from "./components/YoutubeLinkDialog";
 import {
   DownloadIcon,
+  EditIcon,
   ForkIcon,
   MenuIcon,
   PrivacyLockedIcon,
@@ -1672,6 +1673,17 @@ function App({
                   >
                     {saving ? <SpinnerIcon /> : <SaveIcon />}
                   </button>
+                </IconButtonTooltip>
+              )}
+              {readOnly && songSlug && isOwnSong && !isMobile && (
+                <IconButtonTooltip tooltip="Editar canción">
+                  <Link
+                    className="action-toolbar__button"
+                    aria-label="Editar canción"
+                    href={songEditPath(songSlug)}
+                  >
+                    <EditIcon />
+                  </Link>
                 </IconButtonTooltip>
               )}
               {!isMobile && (
