@@ -149,7 +149,8 @@ export function useEditor(initialContent: SongContent | undefined, isMobile: boo
       setTrackVisibility: (trackId: TrackId, visible: boolean) =>
         dispatch({ type: "setTrackVisibility", trackId, visible }),
       setShowUnderline: (visible: boolean) => dispatch({ type: "setShowUnderline", visible }),
-      loadContent: (content: SongContent) => dispatch({ type: "loadContent", content, isMobile }),
+      loadContent: (content: SongContent, options?: { keepMerges?: boolean }) =>
+        dispatch({ type: "loadContent", content, isMobile, keepMerges: options?.keepMerges }),
       undo: () => dispatch({ type: "undo" }),
       redo: () => dispatch({ type: "redo" }),
     }),

@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { beforeSlotId, endSlotId, flattenSyllables, getLineCellSlots, getLineUnits, startSlotId } from "../model";
+import {
+  beforeSlotId,
+  buildSong,
+  endSlotId,
+  flattenSyllables,
+  getLineCellSlots,
+  getLineUnits,
+  mergeKey,
+  startSlotId,
+} from "../model";
 import { YPACARAI_LYRICS } from "../fixtures/ypacarai";
 import { createInitialState, editorReducer, getCell, type Action } from "../state";
 import type { EditorState } from "../types";
@@ -123,6 +132,42 @@ describe("BIS groups", () => {
 });
 
 describe("loadContent", () => {
+  it("keepMerges keeps the merges already loaded that still fit the new song", () => {
+    const song = buildSong("do re mi");
+    const [a, b, c] = flattenSyllables(song[0]!);
+    const content = {
+      title: "T",
+      author: "A",
+      lyricsText: "do re mi",
+      song,
+      cells: {},
+      chordVariants: {},
+      pitchDirections: {},
+    };
+    const author = editorReducer(createInitialState(), {
+      type: "loadContent",
+      content: { ...content, merges: new Set([mergeKey(a!.id, b!.id), "gone|gone2"]) },
+      isMobile: false,
+    });
+    expect(author.merges).toEqual(new Set([mergeKey(a!.id, b!.id)]));
+
+    // A fork whose merges were lost: its own (empty) set is ignored in favour of the author's.
+    const fork = editorReducer(author, {
+      type: "loadContent",
+      content: { ...content, merges: new Set([mergeKey(b!.id, c!.id)]) },
+      isMobile: false,
+      keepMerges: true,
+    });
+    expect(fork.merges).toEqual(new Set([mergeKey(a!.id, b!.id)]));
+
+    const plain = editorReducer(author, {
+      type: "loadContent",
+      content: { ...content, merges: new Set([mergeKey(b!.id, c!.id)]) },
+      isMobile: false,
+    });
+    expect(plain.merges).toEqual(new Set([mergeKey(b!.id, c!.id)]));
+  });
+
   it("shows only chords and hides the remaining view toggles for an existing song", () => {
     let state = createInitialState();
     state = {

@@ -766,7 +766,9 @@ function App({
     appliedLocalForkRef.current = songDbId;
     const fork = readLocalFork(songDbId);
     if (fork) {
-      actions.loadContent(fork.content);
+      // The editor still holds the author's song here: a fork whose merges were lost takes the
+      // author's, kept only where they still fit the fork's syllables.
+      actions.loadContent(fork.content, { keepMerges: fork.mergesLost });
       setLocalSongKey(fork.key);
       setLocalForkSongId(songDbId);
       return;

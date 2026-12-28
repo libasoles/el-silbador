@@ -1,4 +1,5 @@
 import type { SuggestionMode } from "../core/reharmonization";
+import { deserializeContent, serializeContent, type StoredSongContent } from "../data/songs";
 import type { SongContent } from "../data/types";
 
 const STORAGE_KEY_PREFIX = "el-silbador:reharmonization:";
@@ -53,13 +54,33 @@ export interface LocalFork {
   key: string | null;
 }
 
-export function readLocalFork(songId: string): LocalFork | null {
+/** A fork as read back. `mergesLost` marks a copy saved before v0.46.3, when the content went to
+ *  JSON as-is and its `merges` Set became `{}`: its merges are unknown, not empty. */
+export interface StoredLocalFork extends LocalFork {
+  mergesLost?: true;
+}
+
+export function readLocalFork(songId: string): StoredLocalFork | null {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(`${FORK_KEY_PREFIX}${songId}`) ?? "null");
     if (typeof parsed !== "object" || parsed === null) return null;
     const { content, key } = parsed as { content?: unknown; key?: unknown };
     if (typeof content !== "object" || content === null) return null;
-    return { content: content as SongContent, key: typeof key === "string" ? key : null };
+    const stored = content as Partial<StoredSongContent> & { merges?: unknown };
+    if (
+      typeof stored.lyricsText !== "string" ||
+      !Array.isArray(stored.song) ||
+      typeof stored.cells !== "object" ||
+      stored.cells === null
+    )
+      return null;
+    const mergesLost = !Array.isArray(stored.merges);
+    const fork: StoredLocalFork = {
+      content: deserializeContent({ ...stored, merges: mergesLost ? [] : stored.merges } as StoredSongContent),
+      key: typeof key === "string" ? key : null,
+    };
+    if (mergesLost) fork.mergesLost = true;
+    return fork;
   } catch (error) {
     // Privacy-restricted browsers can deny storage; the song then opens as the author left it.
     console.error("No se pudo leer la copia local de la canción.", error);
@@ -69,7 +90,11 @@ export function readLocalFork(songId: string): LocalFork | null {
 
 export function saveLocalFork(songId: string, fork: LocalFork): void {
   try {
-    window.localStorage.setItem(`${FORK_KEY_PREFIX}${songId}`, JSON.stringify(fork));
+    // Serialized like a saved song: `merges` is a Set, which JSON would turn into `{}`.
+    window.localStorage.setItem(
+      `${FORK_KEY_PREFIX}${songId}`,
+      JSON.stringify({ content: serializeContent(fork.content), key: fork.key }),
+    );
   } catch (error) {
     // A failed write must never prevent the change from showing for the current visit.
     console.error("No se pudo guardar la copia local de la canción.", error);

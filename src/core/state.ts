@@ -232,6 +232,9 @@ export type Action =
       // Whether this load is happening on a mobile device. The underline-default-on-notes rule
       // below is a desktop-only convenience — mobile always starts with the toggle off.
       isMobile: boolean;
+      // Ignore `content.merges` and keep the merges already loaded (pruned to the new song). For a
+      // copy whose merges were lost, such as a local fork saved before they were serialized.
+      keepMerges?: boolean;
     };
 
 export function editorReducer(state: EditorState, action: Action): EditorState {
@@ -365,7 +368,7 @@ export function editorReducer(state: EditorState, action: Action): EditorState {
         cells: loaded.cells,
         chordVariants: loaded.chordVariants,
         pitchDirections: action.content.pitchDirections,
-        merges: pruneMerges(loadedSong, action.content.merges),
+        merges: pruneMerges(loadedSong, action.keepMerges ? state.merges : action.content.merges),
         tabs: tabsForSong(loadedSong, action.content.tabs ?? {}),
         // Track controls are view state rather than saved song content. Opening an existing
         // song starts in the focused chords view, plus any other track that already has
