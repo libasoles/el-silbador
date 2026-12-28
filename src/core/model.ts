@@ -313,9 +313,13 @@ export function areAdjacent(line: Line, aId: string, bId: string): boolean {
   return flat[index + 1].id === bId;
 }
 
-/** Drops any merge pairs that no longer form a valid adjacent pair in the given song. */
-export function pruneMerges(song: Song, merges: ReadonlySet<string>): Set<string> {
+/** Drops any merge pairs that no longer form a valid adjacent pair in the given song.
+ *  Tolerates a `merges` that lost its Set-ness on the way here (e.g. an array, or a plain object
+ *  from a serialization round-trip): merges only affect how syllables are joined, so treating
+ *  unusable input as "no merges" beats crashing the whole song page. */
+export function pruneMerges(song: Song, merges: Iterable<string> | null | undefined): Set<string> {
   const pruned = new Set<string>();
+  if (merges == null || typeof (merges as Iterable<string>)[Symbol.iterator] !== "function") return pruned;
   for (const key of merges) {
     const [aId, bId] = key.split("|");
     const line = song.find((l) => flattenSyllables(l).some((s) => s.id === aId));

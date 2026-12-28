@@ -15,6 +15,7 @@ import {
   isSubtitleLineText,
   isLineEdgeSlot,
   mergeKey,
+  pruneMerges,
   reconcileWordSyllables,
   startSlotId,
   startSlotIds,
@@ -327,5 +328,22 @@ describe("describeSlotPositions", () => {
     const [first, second] = flattenSyllables(line);
     const merged = new Set([mergeKey(first!.id, second!.id)]);
     expect(describeSlotPositions(line, merged, [beforeSlotId(first!.id)]).get(beforeSlotId(first!.id))).toBe(`sobre «${first!.text}${second!.text}»`);
+  });
+});
+
+describe("pruneMerges", () => {
+  const song = buildSong("do re");
+  const [a, b] = flattenSyllables(song[0]);
+  const key = mergeKey(a.id, b.id);
+
+  it("keeps adjacent pairs from a Set or an array", () => {
+    expect([...pruneMerges(song, new Set([key]))]).toEqual([key]);
+    expect([...pruneMerges(song, [key])]).toEqual([key]);
+  });
+
+  it("treats a merges value that is not iterable as no merges instead of throwing", () => {
+    expect(pruneMerges(song, {} as unknown as Set<string>).size).toBe(0);
+    expect(pruneMerges(song, undefined).size).toBe(0);
+    expect(pruneMerges(song, null).size).toBe(0);
   });
 });
