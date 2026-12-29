@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
+
+vi.mock("../../../../data/serverSongAccess", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../data/serverSongAccess")>()),
+  // Only "valid-token" is a live session; any other token, or none, is anonymous.
+  userIdOfAccessToken: async (token: string) => (token === "valid-token" ? "user-1" : null),
+}));
 import { buildSong, beforeSlotId, startSlotId } from "../../../../core/model";
 import type { MusicXmlScore } from "../../../../core/musicXml";
 import { lyricsFromMusicXml, prepareMusicXmlSong } from "../../../../core/musicXmlSong";
@@ -37,7 +43,7 @@ function upload(xml: string, fields: Record<string, string> = {}) {
   const body = new FormData();
   body.set("file", new File([xml], "cancion.musicxml"));
   for (const [name, value] of Object.entries(fields)) body.set(name, value);
-  return new Request(url, { method: "POST", body });
+  return new Request(url, { method: "POST", body, headers: { authorization: "Bearer valid-token" } });
 }
 
 describe("POST /api/canciones/musicxml", () => {
@@ -86,8 +92,17 @@ describe("POST /api/canciones/musicxml", () => {
     expect(copy.content.cells.chords).not.toHaveProperty("original");
   });
 
+  it("refuses anonymous callers and invalid sessions before reading the file", async () => {
+    const anonymous = new Request(url, { method: "POST", body: new FormData() });
+    expect((await POST(anonymous)).status).toBe(401);
+    const forged = upload(fixture);
+    forged.headers.set("authorization", "Bearer forged-token");
+    expect((await POST(forged)).status).toBe(401);
+  });
+
   it("rejects missing files, oversized bodies and invalid or unsupported scores", async () => {
-    expect((await POST(new Request(url, { method: "POST", body: new FormData() }))).status).toBe(400);
+    const empty = new Request(url, { method: "POST", body: new FormData(), headers: { authorization: "Bearer valid-token" } });
+    expect((await POST(empty)).status).toBe(400);
     expect((await POST(upload(" ".repeat(1024 * 1024 + 1)))).status).toBe(413);
     expect((await POST(upload("<invalid>"))).status).toBe(422);
     expect((await POST(upload('<!DOCTYPE score-partwise [<!ENTITY x "x">]><score-partwise/>'))).status).toBe(422);

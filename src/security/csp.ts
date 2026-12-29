@@ -24,8 +24,9 @@ export function buildContentSecurityPolicy({
     "font-src": ["'self'", "data:"],
     "connect-src": [
       "'self'",
+      // Only this project's own Supabase origin: a wildcard like https://*.supabase.co would let an
+      // injected script send a session token to a Supabase project anyone can create.
       ...(supabaseOrigin ? [supabaseOrigin] : []),
-      "https://*.supabase.co",
       "https://www.googletagmanager.com",
       "https://*.google-analytics.com",
       "https://*.analytics.google.com",

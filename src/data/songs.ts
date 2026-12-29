@@ -1,7 +1,8 @@
 import { nextId, reserveIds } from "../core/ids";
-import type { BisGroup, CellsByTrack, PitchDirection, Song, TabBlock } from "../core/types";
+import type { Song } from "../core/types";
 import { getSupabaseClient, type SupabaseClient } from "./supabaseClient";
 import { DEFAULT_SONG_CATEGORY } from "./songCategories";
+import { authorOfStoredContent, parseStoredContent, type StoredSongContent } from "./storedContent";
 import type {
   SaveSongInput,
   SavedSong,
@@ -10,28 +11,15 @@ import type {
   SongSummary,
 } from "./types";
 
-export interface StoredSongContent {
-  title: string;
-  author: string;
-  lyricsText: string;
-  song: Song;
-  /** Absent on songs saved before BIS groups existed. */
-  bisGroups?: BisGroup[];
-  merges: string[];
-  cells: CellsByTrack;
-  chordVariants: Record<string, number>;
-  /** Absent on songs saved before pitch direction indicators existed. */
-  pitchDirections?: Record<string, PitchDirection>;
-  /** Absent on songs saved before tab blocks existed. */
-  tabs?: Record<string, TabBlock>;
-}
+export type { StoredSongContent } from "./storedContent";
 
 interface SongRow {
   id: string;
   slug: string;
   title: string | null;
   owner_id: string;
-  content: StoredSongContent;
+  /** Whatever the row holds: anyone can write any JSON here through the API (see storedContent). */
+  content: unknown;
   is_public: boolean;
   is_listed: boolean;
   youtube_url: string | null;
@@ -90,7 +78,9 @@ function withUniqueLineIds(song: Song): Song {
   });
 }
 
-export function deserializeContent(stored: StoredSongContent): SongContent {
+/** Accepts content of any shape (see `parseStoredContent`): what doesn't fit the editor is dropped. */
+export function deserializeContent(raw: unknown): SongContent {
+  const stored = parseStoredContent(raw);
   reserveIds(
     stored.song.flatMap((line) => [
       line.id,
@@ -118,7 +108,7 @@ function toSummary(row: SongRow): SongSummary {
     id: row.id,
     slug: row.slug,
     title: row.title,
-    author: row.content.author ?? "",
+    author: authorOfStoredContent(row.content),
     ownerId: row.owner_id,
     isPublic: row.is_public,
     isListed: row.is_listed,

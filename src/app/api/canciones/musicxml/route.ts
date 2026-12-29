@@ -1,9 +1,18 @@
 import { parseMusicXml } from "../../../../core/musicXml";
+import { bearerTokenOf, userIdOfAccessToken } from "../../../../data/serverSongAccess";
 
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_BODY_BYTES = MAX_FILE_BYTES + 16 * 1024;
 
+/** Only a signed-in user can import (the editor only offers it to them), so parsing, which costs
+ *  server CPU, is never available to anonymous callers. The session is checked before the body is
+ *  read. */
 export async function POST(request: Request) {
+  const userId = await userIdOfAccessToken(bearerTokenOf(request)).catch(() => null);
+  if (!userId) {
+    return Response.json({ error: "Iniciá sesión para importar un MusicXML." }, { status: 401 });
+  }
+
   const contentType = request.headers.get("content-type") ?? "";
   if (!/^multipart\/form-data(?:;|$)/i.test(contentType)) {
     return Response.json({ error: "Enviá el archivo como multipart/form-data en el campo file." }, { status: 415 });

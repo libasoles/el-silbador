@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { MusicXmlScore } from "../../core/musicXml";
 import { lyricsFromMusicXml, prepareMusicXmlSong } from "../../core/musicXmlSong";
+import { getSession } from "../../data/auth";
 import { saveMusicXmlSong } from "../../data/songs";
 import { songQueryKeys } from "../../data/queryKeys";
 import type { SongContent } from "../../data/types";
@@ -50,7 +51,12 @@ export function MusicXmlDialog({ onClose, source }: MusicXmlDialogProps) {
     try {
       const form = new FormData();
       form.set("file", file);
-      const response = await fetch("/api/canciones/musicxml", { method: "POST", body: form });
+      const session = await getSession();
+      const response = await fetch("/api/canciones/musicxml", {
+        method: "POST",
+        body: form,
+        headers: session ? { authorization: `Bearer ${session.access_token}` } : undefined,
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "No se pudo leer el archivo.");
       setLyrics(lyricsFromMusicXml(data));

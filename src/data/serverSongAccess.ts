@@ -40,6 +40,24 @@ function clientsFor(accessToken: string, baseFetch: typeof fetch) {
   return { auth, rest };
 }
 
+/** The id of the user `accessToken` is a valid session of, or null for a missing, expired or forged
+ *  token. Lets a route that does work on the server's dime refuse anonymous callers. */
+export async function userIdOfAccessToken(
+  accessToken: string,
+  baseFetch: typeof fetch = fetch,
+): Promise<string | null> {
+  if (!accessToken) return null;
+  const { auth } = clientsFor(accessToken, baseFetch);
+  const { data, error } = await auth.getUser(accessToken);
+  if (error || !data.user) return null;
+  return data.user.id;
+}
+
+/** The token of an `Authorization: Bearer <token>` header, or "" when there is none. */
+export function bearerTokenOf(request: Request): string {
+  return /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
+}
+
 /**
  * Returns the song only when `accessToken` is a valid session of the song's owner; otherwise null.
  * Nothing the browser sends besides the token and the id is believed: the slug and visibility come
