@@ -531,6 +531,61 @@ describe.skipIf(!hasEnv)("data-access module (integration)", () => {
     });
   });
 
+  describe("security hardening", () => {
+    it("rejects content whose top-level fields have the wrong type", async () => {
+      await signInAs(userA);
+      const client = await getSupabaseClient();
+      for (const content of [[], { author: { name: "x" } }, { song: {} }, { merges: {} }, { cells: [] }]) {
+        const { error } = await client.from("songs").insert({ id: randomUUID(), owner_id: userA.id, content });
+        expect(error?.code).toBe("23514");
+      }
+
+      const saved = await saveSong({ content: makeContent({ title: "Bien formada", merges: new Set(["a|b"]) }) });
+      createdSongIds.push(saved.id);
+    });
+
+    it("caps how many songs a non-admin account may keep, but not an admin's", async () => {
+      const limited = await createTestUser("limit");
+      try {
+        await signInAs(limited);
+        const client = await getSupabaseClient();
+        const { data: limit } = await client.rpc("song_limit_per_user");
+        const rows = Array.from({ length: limit as number }, () => ({
+          id: randomUUID(),
+          owner_id: limited.id,
+          content: {},
+        }));
+        const { error: fillError } = await client.from("songs").insert(rows);
+        expect(fillError).toBeNull();
+
+        const { error } = await client.from("songs").insert({ id: randomUUID(), owner_id: limited.id, content: {} });
+        expect(error?.code).toBe("54000");
+      } finally {
+        await adminClient.from("songs").delete().eq("owner_id", limited.id);
+        await adminClient.auth.admin.deleteUser(limited.id);
+      }
+
+      await signInAs(adminUser);
+      const adminSongId = randomUUID();
+      const { error } = await (await getSupabaseClient())
+        .from("songs")
+        .insert({ id: adminSongId, owner_id: adminUser.id, content: {} });
+      expect(error).toBeNull();
+      createdSongIds.push(adminSongId);
+    });
+
+    it("lets a user read only their own profile, and an admin read every profile", async () => {
+      await signInAs(userA);
+      const client = await getSupabaseClient();
+      const { data: visible } = await client.from("profiles").select("id, role");
+      expect(visible?.map((profile) => profile.id)).toEqual([userA.id]);
+
+      await signInAs(adminUser);
+      const { data: all } = await (await getSupabaseClient()).from("profiles").select("id").in("id", [userA.id, userB.id]);
+      expect(all).toHaveLength(2);
+    });
+  });
+
   it("rejects setUsername on a duplicate username", async () => {
     const uniqueName = `dup-${Date.now()}`;
     await signInAs(userA);

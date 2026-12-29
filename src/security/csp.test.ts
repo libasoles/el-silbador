@@ -18,6 +18,10 @@ describe("buildContentSecurityPolicy", () => {
     expect(prod).toMatch(/connect-src [^;]*https:\/\/abc\.supabase\.co(?=[ ;])/);
   });
 
+  it("does not allow any other Supabase project to be reached", () => {
+    expect(prod).not.toContain("*.supabase.co");
+  });
+
   it("allows dictionary requests without permitting third-party dictionary scripts", () => {
     const connect = prod.split("; ").find(d => d.startsWith("connect-src"))!;
     const scripts = prod.split("; ").find(d => d.startsWith("script-src"))!;
