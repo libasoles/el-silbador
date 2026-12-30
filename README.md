@@ -57,21 +57,31 @@ Los correos que genera Supabase local —por ejemplo, los enlaces mágicos para 
 Con el stack local iniciado, aplicá únicamente las migraciones pendientes a tu base local:
 
 ```
-npx supabase migration up --local
+npx supabase migration up
 ```
 
-Para comprobar cuáles están aplicadas localmente, usá `npx supabase migration list --local`.
+Para comprobar cuáles están aplicadas localmente, usá `npx supabase migration list`.
 
-Para aplicar las migraciones pendientes al proyecto de producción, primero verificá que el repo
-esté vinculado al proyecto correcto y después ejecutá:
+Sin flags, el CLI de Supabase siempre apunta al stack local. Para producción hay que pasar
+`--remote` (antes `--linked`): sin ese flag, `db push` y `migration list` responden sobre la base
+local aunque el repo esté vinculado al proyecto de producción. Primero verificá que el repo esté
+vinculado al proyecto correcto y revisá qué migraciones faltan:
 
 ```
 npx supabase link
-npx supabase db push
+npx supabase migration list --remote
 ```
 
-`supabase db push` modifica la base remota. Revisá las migraciones pendientes antes de confirmarlo;
-no uses `--local` para producción.
+La columna `remote` vacía marca las migraciones pendientes. Para ver qué se aplicaría sin cambiar
+nada, usá `npx supabase db push --remote --dry-run`. Después aplicalas:
+
+```
+npx supabase db push --remote
+```
+
+`supabase db push --remote` modifica la base de producción y pide confirmación antes de aplicar.
+Si lo corrés desde un agente o con `!` en Claude Code, no puede preguntar y se detiene sin
+cambiar nada: agregá `--yes` solo después de haber revisado la lista de migraciones pendientes.
 
 #### Si Docker está activo pero `127.0.0.1:54321` rechaza la conexión
 
