@@ -60,16 +60,6 @@ export function EditorHelp({
                 para un Do mayor.
               </span>
             </li>
-            {showReharmonization ? (
-              <li>
-                <Triangle aria-hidden="true" />
-                <span>
-                  Armonización: sirve para elegir acordes. Activala y tocá una
-                  sílaba que tenga nota de melodía para ver los acordes
-                  sugeridos.
-                </span>
-              </li>
-            ) : null}
             <li className="editor-help__edit-only">
               <UnderlineIcon />
               <span>
@@ -77,6 +67,15 @@ export function EditorHelp({
                 notas de la melodía debajo.
               </span>
             </li>
+            {showReharmonization ? (
+              <li>
+                <Triangle aria-hidden="true" />
+                <span>
+                  Sirve para sugerir acordes. Funciona solo si escribiste las
+                  notas de la melodía.
+                </span>
+              </li>
+            ) : null}
           </ul>
 
           <p>
