@@ -85,6 +85,33 @@ export function SilbadorIcon() {
   );
 }
 
+/** Instagram's camera, hand-drawn like the Silbador mark: uneven outlines whose ends overshoot.
+ *  Lucide no longer ships brand icons. */
+export function InstagramIcon() {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      width="32"
+      height="32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* Filled so content scrolling under the fixed icon doesn't show through. */}
+      <path
+        fill="#fff"
+        d="M20.5 8.6C28.4 7.5 37.2 7.7 44.6 8.5C51.6 9.2 55.3 13.1 55.8 19.8C56.4 27.6 56.2 36.4 55.4 44.2C54.7 51.2 50.9 55 44 55.5C36 56.2 27.4 56.3 19.8 55.4C12.9 54.6 9 51 8.5 44.3C7.8 36.5 7.9 27.4 8.8 19.6C9.6 12.6 13.8 8.9 22.8 7.4"
+      />
+      <path d="M33.6 20.4C26.4 19.6 20.6 24.7 20.3 31.6C20 38.7 25.2 43.9 32.1 43.8C39 43.7 44 38.5 43.7 31.7C43.4 25.2 38.6 20.6 30.7 21.2" />
+      <path d="M45.6 17.2C46.5 16.7 47.6 17.4 47.4 18.4C47.2 19.4 45.8 19.5 45.4 18.6" />
+    </svg>
+  );
+}
+
 /** Same illustration as src/assets/03-neutral.svg (used by NotFound), inlined so it can inherit
  *  currentColor like the other empty-state marks — an <img>'s SVG content can't do that. */
 export function NeutralIllustrationIcon() {

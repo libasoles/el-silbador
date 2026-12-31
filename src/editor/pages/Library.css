@@ -19,6 +19,38 @@
   }
 }
 
+/* The column reaches the bottom right corner here: let the footer scroll clear of the fixed
+   Instagram link. */
+@media (max-width: 62.5rem) {
+  .library {
+    padding-bottom: 2.5rem;
+  }
+}
+
+/* Pinned to the bottom right corner. Two classes, to win over .icon-button-tooltip's position. */
+.icon-button-tooltip.instagram-link {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 5;
+}
+
+.instagram-link a {
+  display: block;
+  color: #000;
+  transition: transform 160ms ease;
+}
+
+.instagram-link a:hover {
+  transform: rotate(-5deg);
+}
+
+.instagram-link svg {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+}
+
 .library-auth {
   position: fixed;
   top: 1rem;

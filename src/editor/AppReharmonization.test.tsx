@@ -97,6 +97,21 @@ describe("reharmonization and the chords tool", () => {
   });
 });
 
+describe("harmonization in the editor help", () => {
+  it.each([false, true])("is explained to those who have the button (mobile=%s)", async (mobile) => {
+    await renderSong(true, { mobile });
+    fireEvent.click(screen.getByRole("button", { name: "Ayuda" }));
+    const help = screen.getByRole("dialog", { name: "Ayuda del editor" });
+    expect(await within(help).findByText(/Armonización: sirve para elegir acordes/)).toBeInTheDocument();
+  });
+
+  it("is not explained to those who do not have the button", async () => {
+    await renderSong(false);
+    fireEvent.click(screen.getByRole("button", { name: "Ayuda" }));
+    expect(screen.queryByText(/Armonización/)).toBeNull();
+  });
+});
+
 describe("admin stanza tools", () => {
   const lyricsText = "Canta la luna\nBrilla el sol\n\nVuela a la cuna,\nSuena el tambor\n\nCruza la bruma";
   const stanzaSong = buildSong(lyricsText);

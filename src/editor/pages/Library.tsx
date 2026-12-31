@@ -22,6 +22,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DesktopOnlyDialog } from "../components/DesktopOnlyDialog";
 import { EditorFeatureShowcase } from "../components/EditorFeatureShowcase";
 import { IconButtonTooltip } from "../components/IconButtonTooltip";
+import { InstagramLink } from "../components/InstagramLink";
 import {
   EditIcon,
   ExternalLinkIcon,
@@ -836,6 +837,8 @@ export function Library({
         </span>
         <span>v{appVersion} beta</span>
       </footer>
+
+      <InstagramLink />
 
       <DesktopOnlyDialog
         open={desktopOnlyNoticeOpen}

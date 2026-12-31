@@ -55,6 +55,8 @@ interface SongViewProps {
   /** The editor's corner help button. Off where the editor is embedded in a page that already
    *  explains it (e.g. an article). */
   showHelp?: boolean;
+  /** The help also explains the harmonization button (only for viewers who have it). */
+  helpShowsReharmonization?: boolean;
   /** What the empty song shows before anything is typed. `null` shows nothing. */
   placeholder: ReactNode;
   /** False while the viewer isn't allowed to edit this song (not its owner and not a fork of
@@ -617,6 +619,7 @@ export function SongView({
   youtubeUrl,
   footer,
   showHelp = true,
+  helpShowsReharmonization = false,
   placeholder,
   canEdit,
   reharmonization = false,
@@ -1796,7 +1799,7 @@ export function SongView({
       ) : null}
       {youtubeUrl ? <YoutubeEmbed url={youtubeUrl} /> : null}
       {footer}
-      {showHelp ? <EditorHelp /> : null}
+      {showHelp ? <EditorHelp showReharmonization={helpShowsReharmonization} /> : null}
     </div>
   );
 }
