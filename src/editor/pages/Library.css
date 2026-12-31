@@ -37,7 +37,7 @@
 
 .instagram-link a {
   display: block;
-  color: #000;
+  color: var(--fg);
   transition: transform 160ms ease;
 }
 
@@ -47,8 +47,8 @@
 
 .instagram-link svg {
   display: block;
-  width: 2rem;
-  height: 2rem;
+  width: 1.625rem;
+  height: 1.625rem;
 }
 
 .library-auth {
