@@ -102,13 +102,16 @@ describe("harmonization in the editor help", () => {
     await renderSong(true, { mobile });
     fireEvent.click(screen.getByRole("button", { name: "Ayuda" }));
     const help = screen.getByRole("dialog", { name: "Ayuda del editor" });
-    expect(await within(help).findByText(/Armonización: sirve para elegir acordes/)).toBeInTheDocument();
+    await within(help).findByText(/Sirve para sugerir acordes/);
+    expect(within(help).getAllByRole("listitem").at(-1)).toHaveTextContent(
+      "Sirve para sugerir acordes. Funciona solo si escribiste las notas de la melodía.",
+    );
   });
 
   it("is not explained to those who do not have the button", async () => {
     await renderSong(false);
     fireEvent.click(screen.getByRole("button", { name: "Ayuda" }));
-    expect(screen.queryByText(/Armonización/)).toBeNull();
+    expect(screen.queryByText(/Sirve para sugerir acordes/)).toBeNull();
   });
 });
 
