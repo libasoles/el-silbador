@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { Triangle } from "lucide-react";
 import { trackEvent } from "../analytics";
 import { ChordIcon, NoteStackIcon, UnderlineIcon } from "./icons";
 
 /** Subtle help entry point for the song editor, pinned to the corner of the screen so it stays
     reachable without competing with the editor toolbars. Clicking it reveals the tool
     explanations that used to live in the empty-song placeholder, which only ever showed once. */
-export function EditorHelp() {
+export function EditorHelp({
+  showReharmonization = false,
+}: {
+  /** The viewer has the harmonization button, so the help explains it too. */
+  showReharmonization?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +60,16 @@ export function EditorHelp() {
                 para un Do mayor.
               </span>
             </li>
+            {showReharmonization ? (
+              <li>
+                <Triangle aria-hidden="true" />
+                <span>
+                  Armonización: sirve para elegir acordes. Activala y tocá una
+                  sílaba que tenga nota de melodía para ver los acordes
+                  sugeridos.
+                </span>
+              </li>
+            ) : null}
             <li className="editor-help__edit-only">
               <UnderlineIcon />
               <span>

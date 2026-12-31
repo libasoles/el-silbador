@@ -1563,6 +1563,7 @@ function App({
                 chordVariants={state.chordVariants}
                 pitchDirections={state.pitchDirections}
                 showUnderline={state.showUnderline}
+                helpShowsReharmonization={isAdmin}
                 youtubeUrl={songYoutubeUrl}
                 footer={
                   <>
